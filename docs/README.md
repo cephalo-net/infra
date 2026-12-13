@@ -40,3 +40,4 @@ Newest last. Each entry: what was decided, and why.
 | 2026-12-08 | Skills live in `.agents/skills/`, with symlinks in `.claude/skills/` | The SKILL.md format is shared across agents, but each tool looks in its own folder. Claude Code follows the symlink (tested) |
 | 2026-12-10 | Tailscale set up through its API: policy, federated identity, one-time install key | The default allow-all rule would have given CI runners access to every device; CI now reaches only SSH on `tag:server`, with policy tests |
 | 2026-12-10 | cuttlefish joins the tailnet on first boot with a one-time key (`authKeyFile`) | No console login after the install |
+| 2026-12-13 | Add nautilus as a test machine, sharing all modules with cuttlefish | Rehearse the install and the pipeline before cuttlefish. Its GTX 1060 (Pascal) needs the closed NVIDIA 580 driver, and Ollama uses Vulkan because CUDA 13 dropped Pascal |

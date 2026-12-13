@@ -31,34 +31,42 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       deployPkg = deploy-rs.packages.${system}.default;
+      hosts = [
+        "cuttlefish"
+        "nautilus"
+      ];
+      forHosts = f: nixpkgs.lib.genAttrs hosts f;
     in
     {
-      nixosConfigurations.cuttlefish = nixpkgs.lib.nixosSystem {
-        inherit system;
-        specialArgs = { inherit self inputs; };
-        modules = [
-          disko.nixosModules.disko
-          ./hosts/cuttlefish
-        ];
-      };
+      nixosConfigurations = forHosts (
+        host:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          specialArgs = { inherit self inputs; };
+          modules = [
+            disko.nixosModules.disko
+            ./hosts/${host}
+          ];
+        }
+      );
 
       # deploy-rs: CI connects as `deploy` over Tailscale SSH and activates as root.
-      deploy.nodes.cuttlefish = {
-        hostname = "cuttlefish";
+      deploy.nodes = forHosts (host: {
+        hostname = host;
         sshUser = "deploy";
         sshOpts = [
           "-o"
           "StrictHostKeyChecking=accept-new"
         ];
-        remoteBuild = true; # cuttlefish builds; GitHub only evaluates
+        remoteBuild = true; # the host builds; GitHub only evaluates
         autoRollback = true;
         magicRollback = true;
         confirmTimeout = 60;
         profiles.system = {
           user = "root";
-          path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.cuttlefish;
+          path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.${host};
         };
-      };
+      });
 
       checks.${system} = {
         # No deploy-rs deployChecks: both of its checks embed the system path,

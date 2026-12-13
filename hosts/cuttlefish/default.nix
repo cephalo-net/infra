@@ -3,7 +3,7 @@
   imports = [
     ./hardware.nix
     ./disk.nix
-    ./boot.nix
+    ../common/boot.nix
     ../../modules
   ];
 

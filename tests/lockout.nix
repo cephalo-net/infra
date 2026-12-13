@@ -1,4 +1,4 @@
-# Boots the cuttlefish configuration (without the GPU) in a VM and checks the
+# Boots the shared host configuration (without the GPU) in a VM and checks the
 # things that would lock us out or break deploys.
 { pkgs, self }:
 pkgs.testers.runNixOSTest {
@@ -14,7 +14,7 @@ pkgs.testers.runNixOSTest {
     { ... }:
     {
       imports = [ ../modules ];
-      cuttlefish.gpu.enable = false;
+      cephalo.gpu.enable = false;
       networking.hostName = "cuttlefish";
       system.stateVersion = "26.11";
       # root's password file does not exist in the VM, so root stays locked. That is fine here.
