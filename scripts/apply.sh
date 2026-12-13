@@ -20,6 +20,18 @@ ssh_() {
   ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "$TARGET" "$@"
 }
 
+# systemd-boot entry for a system path. NixOS 26.11 names entries by hash
+# (nixos-<hash>.conf), so find the entry whose init= points at that system.
+entry_for() {
+  local system="$1" entry
+  entry=$(ssh_ "sudo grep -l 'init=${system}/init' /boot/loader/entries/*.conf | head -n 1")
+  [[ -n "$entry" ]] || {
+    echo "No boot entry for ${system}" >&2
+    return 1
+  }
+  basename "$entry"
+}
+
 generation() {
   # /nix/var/nix/profiles/system -> system-42-link -> 42
   ssh_ readlink "$PROFILE" | sed -E 's/^system-([0-9]+)-link$/\1/'
@@ -45,7 +57,7 @@ wait_for_host() {
 
 run() {
   local flake="${1:?flake dir}"
-  local drv out booted new current_gen new_gen
+  local drv out booted new current_gen current_entry new_entry
 
   drv=$(nix eval --raw "${flake}#nixosConfigurations.${HOST}.config.system.build.toplevel.drvPath")
   echo "Building ${drv} on ${HOST}"
@@ -64,14 +76,15 @@ run() {
 
   echo "Boot change: one-time boot into the new build"
   current_gen=$(generation)
+  current_entry=$(entry_for "$(ssh_ readlink -f "$PROFILE")")
   deploy_ "$flake" --boot
-  new_gen=$(generation)
-  printf 'mode=reboot\ncurrent_gen=%s\nnew_gen=%s\nout=%s\n' \
-    "$current_gen" "$new_gen" "$out" >"$STATE"
+  new_entry=$(entry_for "$out")
+  printf 'mode=reboot\ncurrent_gen=%s\ncurrent_entry=%s\nnew_entry=%s\nout=%s\n' \
+    "$current_gen" "$current_entry" "$new_entry" "$out" >"$STATE"
 
   # The current generation stays the default; only the next boot uses the new one.
-  ssh_ sudo bootctl set-default "nixos-generation-${current_gen}.conf"
-  ssh_ sudo bootctl set-oneshot "nixos-generation-${new_gen}.conf"
+  ssh_ sudo bootctl set-default "$current_entry"
+  ssh_ sudo bootctl set-oneshot "$new_entry"
   ssh_ sudo systemctl reboot || true
   wait_for_host
 
@@ -85,8 +98,8 @@ confirm() {
   # shellcheck disable=SC1090
   source "$STATE"
   if [[ "${mode:-}" == "reboot" ]]; then
-    ssh_ sudo bootctl set-default "nixos-generation-${new_gen}.conf"
-    echo "Generation ${new_gen} is now the boot default"
+    ssh_ sudo bootctl set-default "$new_entry"
+    echo "${new_entry} is now the boot default"
   fi
 }
 
@@ -97,7 +110,7 @@ revert() {
   if [[ "${mode:-}" == "reboot" ]]; then
     echo "Returning to generation ${current_gen} with a reboot"
     ssh_ sudo nix-env -p "$PROFILE" --switch-generation "$current_gen"
-    ssh_ sudo bootctl set-default "nixos-generation-${current_gen}.conf"
+    ssh_ sudo bootctl set-default "$current_entry"
     ssh_ sudo systemctl reboot || true
     wait_for_host
   else

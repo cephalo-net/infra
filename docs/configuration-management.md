@@ -206,11 +206,11 @@ The trial, the return to `main` and the deploy after the merge all use one apply
 3. **If they are the same:** deploy-rs activates the build. Changed services restart. Unchanged services continue without interruption. `autoRollback` and `magicRollback` (60-second `confirmTimeout`) protect the switch.
 4. **If they are different:** boot the new build one time only. The current generation stays the boot default until the new one passes.
    1. Run `deploy --boot` to add the boot entry of the new build.
-   2. Run `bootctl set-default nixos-generation-<current>.conf`, so the boot default stays the current generation.
-   3. Run `bootctl set-oneshot nixos-generation-<new>.conf`, so only the next boot uses the new build.
+   2. Find the boot entries of the current generation and of the new build. NixOS names entries by hash (`nixos-<hash>.conf`), so the step finds each entry by the system path in its `init=` line.
+   3. Run `bootctl set-default <current entry>`, so the boot default stays the current generation, and `bootctl set-oneshot <new entry>`, so only the next boot uses the new build.
    4. Run `systemctl reboot`. Wait for cuttlefish on the tailnet for up to 10 minutes.
    5. Check that `/run/booted-system` is the new build. If it is not, the boot fell back: the step fails.
-   6. After the health check passes, run `bootctl set-default nixos-generation-<new>.conf`. Only then is the new build permanent.
+   6. After the health check passes, run `bootctl set-default <new entry>`. Only then is the new build permanent.
 
 A failed or hung boot cannot make the new build permanent. The next boot, from any cause, uses the previous generation. Two settings make that next boot happen without you:
 
