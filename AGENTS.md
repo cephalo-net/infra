@@ -23,10 +23,11 @@ changing the pipeline.
 
 ## Layout
 
-- `hosts/cuttlefish/`: hardware, disk (disko), boot (systemd-boot, panic=10, watchdog)
+- `hosts/<name>/`: one folder per machine (hardware, disk). cuttlefish is the server; nautilus is the test machine
+- `hosts/common/boot.nix`: systemd-boot, panic=10, watchdog, shared by all hosts
 - `modules/`: base, access (users, sudo, Tailscale SSH), gpu, ollama, user (home-manager)
 - `home/peter.nix`: peter's tools and user services, including Claude Code remote control
-- `scripts/apply.sh`: switch, or one-time boot when initrd/kernel/kernel-modules change
+- `scripts/apply.sh`: switch, or one-time boot when initrd/kernel/kernel-modules change (`DEPLOY_HOST` picks the host)
 - `scripts/health.sh`: health check over the tailnet
 - `scripts/github-setup.sh`: one-time repository settings
 - `tests/lockout.nix`: VM test run by `check`

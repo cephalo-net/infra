@@ -1,4 +1,4 @@
-# health: check cuttlefish from outside, over the tailnet. Exits 0 when healthy.
+# health: check a host (DEPLOY_HOST, default cuttlefish) from outside, over the tailnet. Exits 0 when healthy.
 # Retries for up to $HEALTH_TIMEOUT seconds (default 180).
 
 HOST="${DEPLOY_HOST:-cuttlefish}"

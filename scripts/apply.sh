@@ -1,7 +1,7 @@
-# apply: put a configuration on cuttlefish. Used by the trial, by the deploy
+# apply: put a configuration on a host (DEPLOY_HOST, default cuttlefish). Used by the trial, by the deploy
 # after a merge, and to return to main after a failed trial.
 #
-#   apply run <flake-dir>      build on cuttlefish, then switch or reboot
+#   apply run <flake-dir>      build on the host, then switch or reboot
 #   apply confirm              after a passing health check: make a rebooted build permanent
 #   apply revert <main-dir>    after a failing health check: return to main
 #
@@ -28,7 +28,7 @@ generation() {
 deploy_() {
   local flake="$1"
   shift
-  deploy --skip-checks --hostname "$HOST" "$@" "${flake}#cuttlefish"
+  deploy --skip-checks --hostname "$HOST" "$@" "${flake}#${HOST}"
 }
 
 wait_for_host() {
@@ -36,7 +36,7 @@ wait_for_host() {
   sleep 30
   until ssh_ true 2>/dev/null; do
     if ((SECONDS > deadline)); then
-      echo "cuttlefish is not back after ${REBOOT_WAIT}s" >&2
+      echo "${HOST} is not back after ${REBOOT_WAIT}s" >&2
       return 1
     fi
     sleep 10
@@ -47,7 +47,7 @@ run() {
   local flake="${1:?flake dir}"
   local drv out booted new current_gen new_gen
 
-  drv=$(nix eval --raw "${flake}#nixosConfigurations.cuttlefish.config.system.build.toplevel.drvPath")
+  drv=$(nix eval --raw "${flake}#nixosConfigurations.${HOST}.config.system.build.toplevel.drvPath")
   echo "Building ${drv} on ${HOST}"
   nix copy --derivation --to "ssh-ng://${TARGET}" "$drv"
   out=$(ssh_ nix-store --realise "$drv" | tail -n 1)
