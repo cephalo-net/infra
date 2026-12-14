@@ -10,6 +10,9 @@ jobs:
   health:
     runs-on: ubuntu-latest
     environment: cuttlefish
+    env:
+      # The host to deploy to (repository variable). Defaults to cuttlefish.
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST || 'cuttlefish' }}
     permissions:
       contents: read
       id-token: write

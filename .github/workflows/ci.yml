@@ -36,6 +36,9 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     environment: cuttlefish
+    env:
+      # The host to deploy to (repository variable). Defaults to cuttlefish.
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST || 'cuttlefish' }}
     concurrency:
       group: cuttlefish-deploy
       cancel-in-progress: false
