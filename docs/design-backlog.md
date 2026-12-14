@@ -26,7 +26,7 @@ What the roles mean for the problems below:
 
 | # | Problem | What it must answer | State today |
 | --- | --- | --- | --- |
-| 1 | **Secret layer** | How secrets reach hosts and services: the tool, who can read and edit, how a new host gets access, rotation, and what replaces today's install-time files (Wi-Fi profile, Tailscale key, root password) | Not designed. The public repository holds no secrets; install-time files are written by hand |
+| 1 | **Secret layer** | How secrets reach hosts and services: the tool, who can read and edit, how a new host gets access, rotation, and what replaces today's install-time files (Wi-Fi profile, Tailscale key, root password) | Accepted in [secret-layer.md](secret-layer.md), not built |
 | 2 | **Service layer** | How a long-running service is declared: user and sandboxing, state directory, restart, start order, health endpoint (and how `health.sh` finds it), resource limits, ports | Proposed in [service-layer.md](service-layer.md): hosted services, the schema and what it builds. Not built |
 | 3 | **Container policy** | When, if ever, a container is allowed, and in which form: native Nix package, NixOS `oci-containers` (Podman), or NixOS containers (systemd-nspawn). The rule for choosing | Rule today: no containers. Directus (Docker) is the first real case against it |
 | 4 | **Exposure model** | How a service is reached: tailnet only (`tailscale serve` ports, or a name per service), or the public internet (open ports, TLS and ACME, reverse proxy, DNS, rate limits). How public hosts stay separate in the trust model | Everything is tailnet only. Nothing public is designed |

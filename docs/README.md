@@ -3,6 +3,7 @@
 | Doc | Status |
 | --- | --- |
 | [configuration-management.md](configuration-management.md) | Current (v1). How the configuration is changed, tested and deployed |
+| [secret-layer.md](secret-layer.md) | Accepted, not built. Keys and secrets: sops with post-quantum age keys, one key per host, the owner holds the admin key |
 | [service-layer.md](service-layer.md) | Proposed. Hosted services: each service is a flake in its own repository that exports a package and a service definition; this repository places it on a node |
 | [operator-layer.md](operator-layer.md) | Current (v1). Tailnet policy and DigitalOcean as code, applied by CI; agents hold read-only credentials |
 | [storage.md](storage.md) | Proposed. nautilus as the storage host: backups (pulled from karin, copied off site), Nix binary cache, bulk data |
