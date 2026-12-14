@@ -11,15 +11,13 @@ Each machine has a role in the network. These roles are the direction, not finis
 | Machine | Role | Notes |
 | --- | --- | --- |
 | cuttlefish | Compute | Better CPU and GPU (RTX 3070). Inference (Ollama), agents, builds |
-| nautilus | Test | The test machine for installs, deploys and new designs. It can be erased and reinstalled at any time, so it holds no data that must be kept |
-| (open) | Storage | Bulk storage on many large, slow HDDs. No machine is chosen yet |
+| nautilus | Storage | To be fitted with a large amount of slow HDD storage. Also today's test machine for installs and deploys |
 | karin (to be renamed) | Public edge | The outward-facing machine: public websites and services. A DigitalOcean droplet today |
 | octopus | Laptop | The primary development endpoint |
 
 What the roles mean for the problems below:
 
-- **Test (nautilus)** is where each design is rehearsed before it reaches another host. Because it is reinstalled often, no other machine's backups or data live on it.
-- **Storage (no machine yet)** is the natural backup and bulk-data target (problem 6), and needs a disk layout for many large, slow disks (problem 5). Data disks are mounted by the configuration but never formatted by the install, so a reinstall of the OS disk keeps them.
+- **Storage (nautilus)** makes it the natural backup and bulk-data target (problem 6), and needs a disk layout for many large, slow disks (problem 5). Data disks are mounted by the configuration but never formatted by the install, so a reinstall of the OS disk keeps them.
 - **Public edge (karin)** is the first host that the internet can reach (problem 4), and a cloud VM that boots with legacy BIOS (problem 5). It must stay separate from the tailnet hosts in the trust model (problem 7).
 - **Compute (cuttlefish)** holds the services with the most state and GPU needs (problems 2 and 6).
 - **Laptop (octopus)** is not always on and moves between networks. Whether it is a deploy target like the servers, or only a client of them, is open (problem 7).
@@ -58,7 +56,7 @@ Suggested order:
 
 1. Secret layer: most other problems need it.
 2. Service layer, with the container policy decided as part of it.
-3. State, backup and restore: before anything stateful moves. The storage role fits here.
+3. State, backup and restore: before anything stateful moves. Nautilus's storage role fits here.
 4. Exposure model: before the first public service.
 5. Platforms and install: independent; GRUB and cloud are needed for karin.
 6. Multi-host deploy and trust, then app deploys and OS configuration.
