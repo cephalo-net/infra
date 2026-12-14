@@ -16,6 +16,10 @@ STATE="${APPLY_STATE:-./.apply-state}"
 REBOOT_WAIT="${REBOOT_WAIT:-600}"
 PROFILE=/nix/var/nix/profiles/system
 
+# nix copy opens its own SSH connection; give it the same options as ssh_.
+# A new runner knows no host keys. The tailnet already authenticates the host.
+export NIX_SSHOPTS="-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10"
+
 ssh_() {
   ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "$TARGET" "$@"
 }
