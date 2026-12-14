@@ -50,6 +50,9 @@ pkgs.testers.runNixOSTest {
         machine.succeed("test -f /home/peter/.config/systemd/user/claude-remote-control.service")
         machine.succeed("test -f /etc/ld-nix.so.2 || test -e /lib64/ld-linux-x86-64.so.2")
 
+    with subtest("The remote control service creates ~/Projects on a fresh install"):
+        machine.wait_until_succeeds("test -d /home/peter/Projects", timeout=60)
+
     with subtest("No failed units"):
         machine.succeed("test -z \"$(systemctl --failed --no-legend --plain)\"")
   '';

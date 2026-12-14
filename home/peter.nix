@@ -67,7 +67,9 @@ in
       After = [ "network-online.target" ];
     };
     Service = {
-      WorkingDirectory = "%h/Projects";
+      # "-": a missing directory is not an error. systemd enters it before every
+      # command, ExecStartPre included, so without "-" the mkdir could never run.
+      WorkingDirectory = "-%h/Projects";
       ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/Projects";
       ExecStart = "${claude-code}/bin/claude remote-control --name cuttlefish";
       Environment = [
