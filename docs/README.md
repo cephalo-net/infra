@@ -5,6 +5,7 @@
 | [configuration-management.md](configuration-management.md) | Current (v1). How the configuration is changed, tested and deployed |
 | [service-layer.md](service-layer.md) | Stub. Requirements for services; full design to come |
 | [upgrades.md](upgrades.md) | Backlog. Additions that are worth it, but not needed for v1 |
+| [design-backlog.md](design-backlog.md) | Open. Machine roles, and the design problems still to solve, in order |
 | [history/2026-12-07-system-architecture.md](history/2026-12-07-system-architecture.md) | Superseded. The first full architecture |
 
 These docs were first written as Claude Docs, then copied here so the design history stays with the code. From now on, change them in pull requests like any other file.
@@ -42,3 +43,5 @@ Newest last. Each entry: what was decided, and why.
 | 2026-12-10 | cuttlefish joins the tailnet on first boot with a one-time key (`authKeyFile`) | No console login after the install |
 | 2026-12-13 | Add nautilus as a test machine, sharing all modules with cuttlefish | Rehearse the install and the pipeline before cuttlefish. Its GTX 1060 (Pascal) needs the closed NVIDIA 580 driver, and Ollama uses Vulkan because CUDA 13 dropped Pascal |
 | 2026-12-13 | The one-time boot finds systemd-boot entries by system path | Found in the nautilus install: NixOS 26.11 names entries `nixos-<hash>.conf`, not `nixos-generation-<N>.conf` |
+| 2026-12-14 | Machine roles: cuttlefish compute, nautilus storage, karin (to be renamed) public edge, octopus laptop | Each machine has a specialization in the network; roles set the order of the open design problems |
+| 2026-12-14 | Moving the karin.ink droplet waits for the general designs in design-backlog.md | It needs secrets, services, containers, public exposure, a BIOS/cloud platform, backups and a migration plan, none designed yet |
