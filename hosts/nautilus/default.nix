@@ -14,6 +14,9 @@
 
   cephalo.gpu.generation = "pascal";
 
+  # Shown at login. Proves a change reached the machine through the pipeline.
+  users.motd = "nautilus: cephalo-net test machine. Configured by github.com/cephalo-net/nix-config, deployed through the merge queue.";
+
   # Wi-Fi only. NetworkManager keeps connection profiles (and their passwords)
   # in /etc/NetworkManager/system-connections on the machine, not in git.
   networking.networkmanager.enable = true;
