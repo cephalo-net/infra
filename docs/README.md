@@ -4,6 +4,7 @@
 | --- | --- |
 | [configuration-management.md](configuration-management.md) | Current (v1). How the configuration is changed, tested and deployed |
 | [service-layer.md](service-layer.md) | Stub. Requirements for services; full design to come |
+| [secret-layer.md](secret-layer.md) | Proposed. Secrets with sops-nix and per-host age keys (problem 1) |
 | [upgrades.md](upgrades.md) | Backlog. Additions that are worth it, but not needed for v1 |
 | [design-backlog.md](design-backlog.md) | Open. Machine roles, and the design problems still to solve, in order |
 | [history/2026-12-07-system-architecture.md](history/2026-12-07-system-architecture.md) | Superseded. The first full architecture |
