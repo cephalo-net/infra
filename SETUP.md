@@ -48,7 +48,9 @@ Back up to another machine on the tailnet:
 
 - `~/Projects`, `~/pitch_sim`, `~/EveryMind`, `~/ml`, `~/duo-stock-watch`
 - `~/openclaw-local/state`
-- `~/.claude`, `~/.claude.json` (logins and folder trust), `~/.config/gh`, `~/.ssh`
+- `~/.claude` (settings and history), `~/.claude.json` (folder trust), `~/.config/gh`, `~/.ssh`
+- Not the Claude login (`~/.claude/.credentials.json`): log in again on the new machine.
+  A login copied to another machine can stop working on both.
 - Optional: `~/.ollama/models` (11 GB; can be downloaded again)
 
 ## 5. Install
@@ -78,17 +80,54 @@ Back up to another machine on the tailnet:
    read -rsp 'auth key: ' k; echo "$k" | sudo install -m 600 /dev/stdin /mnt/var/lib/secrets/tailscale-authkey
    ```
 
-   Reboot. cuttlefish joins as `tag:server`; no console login is needed.
+5. Wi-Fi only (no ethernet cable): copy the installer's Wi-Fi profile to the new system.
+   The installed system has NetworkManager but no profile, so without this step it has no network.
 
-5. Turn on deploys: `gh variable set DEPLOY_ENABLED --repo cephalo-net/nix-config --body true`.
-   Until then, the trial and deploy jobs are skipped.
-6. Run the `health` workflow by hand. Then restore the backups, including `~/.claude`
-   and `~/.claude.json`.
-7. Remote control: the `claude-remote-control` user service starts at boot in `~/Projects`.
-   If the Claude login was not restored, log in once: `cd ~/Projects && claude`, then `/login`,
-   then `systemctl --user restart claude-remote-control`.
+   ```sh
+   sudo install -d -m 700 /mnt/etc/NetworkManager/system-connections
+   sudo install -m 600 /etc/NetworkManager/system-connections/*.nmconnection /mnt/etc/NetworkManager/system-connections/
+   ```
 
-## 6. First tests on the real machine
+6. In the Tailscale admin console, remove any old machine named `cuttlefish`. If it is still there,
+   the new one joins as `cuttlefish-1`, and deploys go to the old name.
+
+   Reboot, and remove the USB stick. cuttlefish joins as `tag:server`; no console login is needed.
+
+7. Turn on deploys to cuttlefish:
+
+   ```sh
+   gh variable set DEPLOY_ENABLED --repo cephalo-net/nix-config --body true
+   gh variable set DEPLOY_HOST --repo cephalo-net/nix-config --body cuttlefish
+   ```
+
+   Until `DEPLOY_ENABLED` is `true`, the trial and deploy jobs are skipped. `DEPLOY_HOST` names
+   one host, so no other host gets deploys while it points to cuttlefish.
+8. Run the `health` workflow by hand. Then restore the backups (without the Claude login).
+9. Remote control: the `claude-remote-control` user service starts at boot in `~/Projects`, and
+   fails until you log in. Log in as `peter` once, on this machine:
+
+   ```sh
+   cd ~/Projects
+   claude                    # accept the folder trust, run /login, then exit
+   claude remote-control     # answer the one-time question, then press Ctrl+C
+   systemctl --user restart claude-remote-control
+   ```
+
+## 6. Claude login renewal
+
+The login has a fixed end date. Using Claude does not extend it, and only a person can renew it.
+When it ends, remote control stops until you log in again. Renew it before then:
+
+```sh
+claude auth status --text    # "Sign-in ends: between <date> and <date>"
+claude auth login            # before the first date
+systemctl --user restart claude-remote-control
+```
+
+The long-lived token from `claude setup-token` cannot run remote control. It is only for
+unattended jobs.
+
+## 7. First tests on the real machine
 
 - Open a small pull request (for example, a comment change). It goes through the queue and the trial.
 - Open a pull request that changes the kernel (for example, `boot.kernelPackages`). It tests the one-time boot.
