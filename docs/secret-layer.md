@@ -43,7 +43,7 @@ The last row is the limit of this design. A merged change runs as root, so it ca
 | --- | --- | --- | --- |
 | Deployed secret | Claude token for jobs, API keys, Wi-Fi password, root password hash | `secrets/`, encrypted | Git |
 | Host identity | Host age key, Tailscale node key | On the host, never copied | None. Make a new one |
-| Login state | `~/.claude`, `~/.config/gh` | Home directory | Problem 6, or log in again |
+| Login state | `~/.claude`, `~/.config/gh` | Home directory | Settings and history: problem 6. The Claude login itself: never copied, log in again on each machine |
 | One-time install key | Tailscale auth key | Made at install, used once | None |
 | Operator credential | Tailscale admin credentials, the admin age key | Password manager | Password manager |
 
@@ -130,12 +130,34 @@ Claude Code has two kinds of credential. They are not interchangeable, and both 
 | --- | --- | --- |
 | Made with | `/login` | `claude setup-token` |
 | Stored in | `~/.claude/.credentials.json`, rewritten by Claude Code | Nowhere: shown once, then used as `CLAUDE_CODE_OAUTH_TOKEN` |
-| Lifetime | Renews; log in again when it ends | One year |
-| Remote control | Yes | **No** |
+| Lifetime | Fixed end date, shown by `claude auth status --text`. Using Claude does not extend it, and only a person can renew it | One year |
+| Remote control | Yes, until the login ends | **No** |
 | Type here | Login state | Deployed secret |
 | Used for | `claude-remote-control`, your own sessions | Unattended `claude -p` jobs and agents |
 
 So the token does not remove the one login on each machine for remote control. It makes unattended jobs possible without a copy of your login.
+
+### The remote control login ends
+
+Nothing renews the login without you, and remote control accepts no other credential: not this token, not an API key. When the login ends, remote control stops until you log in again. The design makes this a planned task, not a surprise:
+
+- Each machine has its own login. Never copy `.credentials.json` to another machine: a copied login can stop working on both. This is the most common cause of a login that ends early.
+- Renew before the first date that `claude auth status --text` shows: `claude auth login`, then `systemctl --user restart claude-remote-control`.
+- The weekly inventory workflow also reads that date on each host, as `peter`, and opens an issue 7 days before it.
+- A remote control session stops when the login ends, but its machine keeps working: files and processes stay as they are.
+
+### What the token works with
+
+| Works | Does not work |
+|---|---|
+| `claude -p` in scripts, timers and agents | Remote control |
+| Claude Code in GitHub Actions (`CLAUDE_CODE_OAUTH_TOKEN`) | claude.ai connectors (Gmail, Drive and others) |
+| Claude Code in a terminal, for example in `tmux` over SSH | `claude --bare` |
+| MCP servers that you configure locally | Products for other people: they need an API key |
+
+Not stated in the documentation that we read: the Agent SDK and direct API calls. Use an API key for those.
+
+A terminal session with the token is a way to keep a long task running when the login ends. It is only reachable over SSH, not from the Claude app.
 
 **The token must never reach your own sessions.** `CLAUDE_CODE_OAUTH_TOKEN` has priority over the interactive login, so if it is set globally, remote control stops working. It does not go in `home.nix`, a shell profile or `/etc/environment`. The remote control unit also gets `UnsetEnvironment=CLAUDE_CODE_OAUTH_TOKEN`.
 
@@ -216,6 +238,7 @@ This table moves to `secrets/README.md` when the first secret is added. A weekly
 | Secret | Host | Scope | Expires |
 | --- | --- | --- | --- |
 | `claude-agent-token` | cuttlefish | Claude subscription, no remote control | One year after creation |
+| Claude login of `peter` (login state, not in git) | cuttlefish | Remote control | Shown by `claude auth status --text` |
 
 ## Checks
 
