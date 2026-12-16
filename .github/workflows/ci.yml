@@ -30,6 +30,12 @@ jobs:
       - name: nix flake check (evaluation, VM lockout test)
         run: nix flake check -L
 
+      - name: OpenTofu format and validate (no credentials)
+        run: |
+          nix develop -c tofu -chdir=digitalocean fmt -check -recursive
+          nix develop -c tofu -chdir=digitalocean init -backend=false -input=false
+          nix develop -c tofu -chdir=digitalocean validate
+
   trial:
     # Skipped (counts as passing) until cuttlefish runs NixOS: set DEPLOY_ENABLED=true then.
     if: github.event_name == 'merge_group' && vars.DEPLOY_ENABLED == 'true'

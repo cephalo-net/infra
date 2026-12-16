@@ -1,0 +1,108 @@
+// Tailnet policy. This file is the source of truth: the tailnet-policy workflow
+// tests it on each pull request and applies it after each merge to main.
+// Edits in the admin console are overwritten by the next apply.
+// Design: docs/operator-layer.md.
+// karin.ink droplet deploys: nikopoulospet/karin.ink. The two sets of tags have no path between them.
+{
+	"tagOwners": {
+		// cuttlefish (and later octopus, squid). Tagged nodes do not expire.
+		"tag:server": ["autogroup:admin"],
+		// Ephemeral GitHub Actions runners for cephalo-net/infra.
+		"tag:ci": ["autogroup:admin"],
+		// The karin.ink DigitalOcean droplet.
+		"tag:karin-server": ["autogroup:admin"],
+		// Ephemeral GitHub Actions runners for nikopoulospet/karin.ink.
+		"tag:karin-ci": ["autogroup:admin"],
+	},
+
+	"grants": [
+		// Your own devices reach everything.
+		{"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
+
+		// Servers reach your devices and each other, but not the karin droplet.
+		{
+			"src": ["tag:server"],
+			"dst": ["nikopoulospet@github", "tag:server"],
+			"ip":  ["*"],
+		},
+
+		// cephalo-net/infra CI reaches only SSH on the servers.
+		{"src": ["tag:ci"], "dst": ["tag:server"], "ip": ["tcp:22"]},
+
+		// karin.ink CI reaches only SSH on the karin droplet.
+		{"src": ["tag:karin-ci"], "dst": ["tag:karin-server"], "ip": ["tcp:22"]},
+	],
+
+	"ssh": [
+		// Your own untagged devices.
+		{
+			"action": "check",
+			"src":    ["autogroup:member"],
+			"dst":    ["autogroup:self"],
+			"users":  ["autogroup:nonroot", "root"],
+		},
+		// Deploys: infra CI logs in as deploy.
+		{
+			"action": "accept",
+			"src":    ["tag:ci"],
+			"dst":    ["tag:server"],
+			"users":  ["deploy"],
+		},
+		// Daily work on the servers.
+		{
+			"action": "accept",
+			"src":    ["autogroup:member"],
+			"dst":    ["tag:server"],
+			"users":  ["peter"],
+		},
+		// Emergency root access: sign in again each time.
+		{
+			"action": "check",
+			"src":    ["autogroup:member"],
+			"dst":    ["tag:server", "tag:karin-server"],
+			"users":  ["root"],
+		},
+		// Your access to the karin droplet as a normal user.
+		{
+			"action": "check",
+			"src":    ["autogroup:member"],
+			"dst":    ["tag:karin-server"],
+			"users":  ["autogroup:nonroot"],
+		},
+	],
+
+	// Checked by Tailscale on every test and apply. A failing test blocks the apply.
+	"tests": [
+		{
+			"src":    "tag:ci",
+			"accept": ["tag:server:22"],
+			"deny":   ["tag:server:443", "tag:server:11434", "tag:karin-server:22"],
+		},
+		{
+			"src":    "tag:karin-ci",
+			"accept": ["tag:karin-server:22"],
+			"deny":   ["tag:karin-server:443", "tag:server:22", "tag:server:11434"],
+		},
+		{
+			"src":  "tag:server",
+			"deny": ["tag:karin-server:22", "tag:karin-server:443"],
+		},
+		{
+			"src":    "nikopoulospet@github",
+			"accept": ["tag:server:22", "tag:karin-server:22", "tag:karin-server:443"],
+		},
+	],
+	"sshTests": [
+		{
+			"src":    "tag:ci",
+			"dst":    ["tag:server"],
+			"accept": ["deploy"],
+			"deny":   ["root", "peter"],
+		},
+		{
+			"src":  "tag:karin-ci",
+			"dst":  ["tag:server"],
+			"deny": ["deploy", "root", "peter"],
+		},
+	],
+}

@@ -18,6 +18,7 @@ changing the pipeline.
   `nix eval --raw .#nixosConfigurations.cuttlefish.config.system.build.toplevel.drvPath`.
 - Never put a secret in a `.nix` file. This repository is public.
 - Services bind to 127.0.0.1. The firewall trusts only `tailscale0`.
+- Change the tailnet policy and DigitalOcean only through this repository (`tailscale/`, `digitalocean/`), never in a web console or with a write token. Read-only credentials are in `~/.config/cephalo/`. Format OpenTofu with `nix develop -c tofu -chdir=digitalocean fmt`. See [docs/operator-layer.md](docs/operator-layer.md).
 - A design change also updates the docs in `docs/`, in the same pull request.
   Record decisions in the decision log in `docs/README.md`.
 
@@ -30,8 +31,11 @@ changing the pipeline.
 - `scripts/apply.sh`: switch, or one-time boot when initrd/kernel/kernel-modules change (`DEPLOY_HOST` picks the host)
 - `scripts/health.sh`: health check over the tailnet
 - `scripts/github-setup.sh`: one-time repository settings
+- `tailscale/policy.hujson`: the tailnet policy, applied by the `tailnet-policy` workflow
+- `digitalocean/`: DigitalOcean resources in OpenTofu, applied by the `digitalocean` workflow
+- `scripts/tofu-plan.sh`, `scripts/do-import.sh`: OpenTofu plan and apply for CI; import of existing resources
 - `tests/lockout.nix`: VM test run by `check`
-- `.github/workflows/`: ci (check, trial), deploy, health
+- `.github/workflows/`: ci (check, trial), deploy, health, tailnet-policy, digitalocean
 - `.agents/skills/open-pr/`: open a pull request with auto-merge on. Skills live in
   `.agents/skills/` (any agent); `.claude/skills/` holds symlinks so Claude Code finds them
 - `docs/`: design docs and decision log

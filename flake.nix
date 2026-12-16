@@ -1,5 +1,5 @@
 {
-  description = "cuttlefish: NixOS configuration, deployed from GitHub Actions with deploy-rs";
+  description = "cephalo-net infrastructure: NixOS hosts (deploy-rs), tailnet policy and DigitalOcean (OpenTofu)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
@@ -94,6 +94,15 @@
           ];
           text = builtins.readFile ./scripts/health.sh;
         };
+      };
+
+      # Tools for the operator layer (docs/operator-layer.md). CI runs them through `nix develop -c`.
+      devShells.${system}.default = pkgs.mkShell {
+        packages = [
+          pkgs.opentofu
+          pkgs.doctl
+          pkgs.jq
+        ];
       };
 
       formatter.${system} = pkgs.nixfmt;

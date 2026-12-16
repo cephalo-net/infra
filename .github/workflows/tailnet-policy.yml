@@ -1,0 +1,60 @@
+# Tailnet policy as code (docs/operator-layer.md).
+# test:  on pull requests that change the policy. Tailscale validates the file and runs its tests.
+# apply: after a merge to main that changes the policy, or by hand to undo edits made in the console.
+# Both log in with Tailscale workload identity federation: GitHub stores no Tailscale secret.
+name: tailnet-policy
+
+on:
+  pull_request:
+    paths:
+      - "tailscale/**"
+      - ".github/workflows/tailnet-policy.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tailscale/**"
+      - ".github/workflows/tailnet-policy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tailnet-policy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    # Skipped until the federated identities exist (SETUP.md): set TAILNET_POLICY_ENABLED=true then.
+    if: github.event_name == 'pull_request' && vars.TAILNET_POLICY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: tailnet-policy-test # any branch; identity scope policy_file:read
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: tailscale/gitops-acl-action@v1.5.2
+        with:
+          tailnet: "-"
+          oauth-client-id: ${{ vars.TS_POLICY_CLIENT_ID }}
+          audience: ${{ vars.TS_POLICY_AUDIENCE }}
+          policy-file: tailscale/policy.hujson
+          action: test
+
+  apply:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.TAILNET_POLICY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: tailnet-policy # main only; identity scope policy_file
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: tailscale/gitops-acl-action@v1.5.2
+        with:
+          tailnet: "-"
+          oauth-client-id: ${{ vars.TS_POLICY_CLIENT_ID }}
+          audience: ${{ vars.TS_POLICY_AUDIENCE }}
+          policy-file: tailscale/policy.hujson
+          action: apply

@@ -11,6 +11,7 @@ These additions improve [configuration-management.md](configuration-management.m
 | Restart list on each pull request | You see which services a change restarts, before it deploys | One step in the `trial` job | Custom step. Uses NixOS `dry-activate` |
 | Maintenance window for reboot trials | Reboots happen only at times you choose, not during your work | A GitHub environment with a wait timer or your approval | Built in (GitHub environments) |
 | Drift detection | An issue opens if cuttlefish runs a commit that is not `main` | A scheduled workflow | Custom |
+| Control-plane drift detection | An issue opens when the tailnet policy or DigitalOcean differs from `main` (edits in a console) | A scheduled policy test and `tofu plan -detailed-exitcode` | Custom |
 | Deploy pause | A long job can stop deploys from the machine itself | A check in each deploy job, a group and a directory | Custom |
 | Weekly version updates | `flake.lock` stays current without a request | A scheduled workflow | Custom, or a ready-made action |
 | Author check for agent pull requests | Agents other than Claude cannot deploy without your approval | A condition in the `trial` job, a GitHub environment with a reviewer | Built in (GitHub environments) |

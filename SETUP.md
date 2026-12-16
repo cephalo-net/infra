@@ -132,3 +132,46 @@ unattended jobs.
 - Open a small pull request (for example, a comment change). It goes through the queue and the trial.
 - Open a pull request that changes the kernel (for example, `boot.kernelPackages`). It tests the one-time boot.
 - Check that `bootctl set-oneshot` works on this firmware before the first real kernel change.
+
+## 8. Operator layer (one sitting, about 30 minutes)
+
+The design is in [docs/operator-layer.md](docs/operator-layer.md). Only the owner can create
+these credentials. Afterwards agents run Tailscale and DigitalOcean through pull requests.
+
+GitHub's OIDC subject contains the repository name, so do the rename and the Tailscale
+identities together: deploys fail between the two steps.
+
+1. **Rename the repository** to `cephalo-net/infra` (Settings > General). Then, in the Tailscale
+   admin console (Settings > Trust credentials), change the subject of the existing deploy
+   identity to `repo:cephalo-net@366714953/infra@1489063321:environment:cuttlefish`.
+2. **Tailscale: policy identities.** Two federated identities, issuer
+   `https://token.actions.githubusercontent.com`:
+
+   | Identity | Scope | Subject |
+   | --- | --- | --- |
+   | policy test | `policy_file:read` | `repo:cephalo-net@366714953/infra@1489063321:environment:tailnet-policy-test` |
+   | policy apply | `policy_file` | `repo:cephalo-net@366714953/infra@1489063321:environment:tailnet-policy` |
+
+   If the test job gets "forbidden", give the test identity `policy_file` too.
+3. **Tailscale: agent's read-only client.** An OAuth client with `devices:core:read` and
+   `policy_file:read`. On cuttlefish, as peter:
+   `install -m 600 /dev/stdin ~/.config/cephalo/tailscale <<< "<client id>:<secret>"`.
+4. **DigitalOcean.**
+   - A Spaces bucket `cephalo-net-tofu-state` in `sfo3`, private, with versioning on.
+   - Spaces access keys limited to that bucket: one read-only, one read-write.
+   - A custom-scoped API token for CI: create, read, update and delete on droplet, firewall,
+     domain and reserved IP; read on everything else.
+   - A read-only API token, used by plans and by the agent. On cuttlefish:
+     `install -m 600 /dev/stdin ~/.config/cephalo/digitalocean <<< "<token>"`.
+5. **GitHub environments.** Created on 2026-12-16 with the branch rules and reviewer below; fill in the variables and secrets:
+
+   | Environment | Branches | Variables | Secrets |
+   | --- | --- | --- | --- |
+   | `tailnet-policy-test` | all | `TS_POLICY_CLIENT_ID`, `TS_POLICY_AUDIENCE` (test identity) | none |
+   | `tailnet-policy` | `main` | `TS_POLICY_CLIENT_ID`, `TS_POLICY_AUDIENCE` (apply identity) | none |
+   | `infra-plan` | all | none | `DIGITALOCEAN_TOKEN` (read-only), `SPACES_ACCESS_KEY_ID`, `SPACES_SECRET_ACCESS_KEY` (read-only) |
+   | `infra` | `main` | none | `DIGITALOCEAN_TOKEN` (CI token), Spaces read-write key |
+   | `infra-destroy` | `main`, required reviewer: you | none | same as `infra` |
+
+6. Set the repository variables `TAILNET_POLICY_ENABLED=true` and `INFRA_ENABLED=true`.
+7. Run `gh workflow run tailnet-policy` once. The first apply only changes the comments in the policy.

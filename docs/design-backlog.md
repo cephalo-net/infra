@@ -35,6 +35,7 @@ What the roles mean for the problems below:
 | 7 | **Multi-host deploy and trust** | Deploying to several hosts (one at a time or all), per-host GitHub environments and Tailscale identities, which CI may reach which host, tag groups per trust domain, and which machines are deploy targets | One target through `DEPLOY_HOST`. Tags exist case by case (`tag:server`, `tag:karin-*`) |
 | 8 | **App deploys and OS configuration** | Where the host configuration ends and an application begins. How an app repository (for example the karin.ink site and Directus schema) ships to a host that this repository configures: flake input, an artifact the host pulls, or its own pipeline | Each repository has its own pipeline. No boundary is defined |
 | 9 | **Moving a live service** | Moving a running service to a new host: data copy, DNS change, accepted downtime, rollback, and checks before the old host is shut down | Not designed |
+| 10 | **Operator layer** | How agents run the control planes (Tailscale, DigitalOcean, GitHub) without asking for access | Tailscale and DigitalOcean designed in [operator-layer.md](operator-layer.md). GitHub stays manual |
 
 ## Dependencies and order
 
