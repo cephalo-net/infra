@@ -8,13 +8,13 @@ nautilus is the storage host of cephalo net: it holds the backups, the Nix binar
 
 | Data | Where | Why |
 | --- | --- | --- |
-| Backups of all hosts (karin's Directus database and uploads, state on cuttlefish) | nautilus, first copy | Storage role, home network speed |
+| Backups of all hosts (bigfin's Directus database and uploads, state on cuttlefish) | nautilus, first copy | Storage role, home network speed |
 | Off-site copy of the backups | A cloud bucket with object lock | One house is one failure: fire, theft, flood, a long outage. Object lock keeps old backups even if nautilus is compromised |
 | Nix binary cache: CUDA builds, site packages, host closures | nautilus | cuttlefish builds CUDA and pulls the results at home network speed. A lost cache costs only build time |
 | Bulk data: datasets, media, model archives | nautilus | The large, slow disks are for this |
 | OpenTofu state | DigitalOcean Spaces (versioning on) | Needed exactly when something is broken. It must not depend on nautilus or the home network, and GitHub runners reach it without the tailnet |
 | sops admin key, restic repository passwords, provider admin credentials | The owner's password manager | Needed to rebuild nautilus. A backup that only nautilus can decrypt is lost with nautilus |
-| Live data of a service | The host that runs the service | nautilus keeps copies, not the working data. Directus's database stays on karin |
+| Live data of a service | The host that runs the service | nautilus keeps copies, not the working data. Directus's database stays on bigfin |
 
 ## nautilus hardware and disks
 
@@ -30,11 +30,11 @@ nautilus is storage only. It is not a test machine: the install rehearsal on 202
 
 ```mermaid
 flowchart LR
-  subgraph Edge[karin, public edge]
+  subgraph Edge[bigfin, public edge]
     kd[Directus SQLite + uploads]
   end
   subgraph Home[nautilus]
-    pull[backup-pull timer<br/>SSH to karin, SQLite .backup, rsync uploads]
+    pull[backup-pull timer<br/>SSH to bigfin, SQLite .backup, rsync uploads]
     repo[(restic repository<br/>ZFS dataset backup)]
     cf[backups from cuttlefish]
   end
@@ -45,7 +45,7 @@ flowchart LR
   repo -- restic copy, nightly --> off
 ```
 
-- **nautilus pulls; karin never pushes.** The servers can reach karin, and karin reaches nothing (tailnet policy). Each night, nautilus logs in to karin through Tailscale SSH, takes a SQLite `.backup` and copies the uploads, then stores them in restic. A compromised karin cannot reach or delete any backup.
+- **nautilus pulls; bigfin never pushes.** The servers can reach bigfin, and bigfin reaches nothing (tailnet policy). Each night, nautilus logs in to bigfin through Tailscale SSH, takes a SQLite `.backup` and copies the uploads, then stores them in restic. A compromised bigfin cannot reach or delete any backup.
 - Other servers back up to nautilus over the tailnet, to a restic REST server in append-only mode.
 - **Retention:** 7 daily, 4 weekly and 12 monthly snapshots, in each repository.
 - **Off-site:** each night `restic copy` sends new snapshots to a bucket with object lock, for example Backblaze B2. The bucket and its lifecycle rules are OpenTofu code in this repository, like the DigitalOcean resources. Object lock is longer than the retention, so no one can delete history early: not a compromised nautilus, and not someone who can merge.
@@ -57,7 +57,7 @@ flowchart LR
 - **attic** on nautilus, on the `nix-cache` dataset. It is reached as `https://nautilus.<tailnet>.ts.net/` through `tailscale serve`. attic signs paths, removes duplicate data, and collects old paths.
 - **Writers:** cuttlefish pushes its builds after each successful trial, with an attic token that can only push. CI on GitHub's runners does not use the cache in v1, because the runners only evaluate.
 - **Readers:** the tailnet hosts list it as a substituter, with its public key in `nix.settings.trusted-public-keys`. cache.nixos.org stays first, and the cache adds only what is our own.
-- **karin never reads it.** It cannot reach nautilus. deploy-rs pushes the built system to karin over SSH, so karin does not need a substituter.
+- **bigfin never reads it.** It cannot reach nautilus. deploy-rs pushes the built system to bigfin over SSH, so bigfin does not need a substituter.
 - Losing the cache is not an incident: the next build fills it again.
 
 ## Trust
@@ -65,7 +65,7 @@ flowchart LR
 nautilus holds copies of the data of every host, so it is the most valuable host.
 
 - Anyone who can merge to this repository is root on nautilus and can delete local backups. The object-locked off-site copy is the protection against this, not append-only mode, which protects only against clients.
-- nautilus reaches karin only for the backup pull, as a dedicated backup user on karin that can read the Directus data and nothing else.
+- nautilus reaches bigfin only for the backup pull, as a dedicated backup user on bigfin that can read the Directus data and nothing else.
 - Bulk data shares (NFS or SMB over the tailnet) are designed when the first need appears.
 
 ## Recovery from zero
@@ -84,8 +84,8 @@ None of these is on a host at home.
 One pull request for each step.
 
 1. The ZFS pool on nautilus, with scrub, SMART and the health checks. Needs the HDDs.
-2. The restic repository and the backup pull from karin, after the tailnet policy lets the servers reach karin. First restore test.
-3. The off-site bucket in OpenTofu, and `restic copy`.
+2. The restic repository and the backup pull from bigfin, after the tailnet policy lets the servers reach bigfin. First restore test.
+3. The off-site bucket in OpenTofu, and `restic copy`. Deferred: not built until the owner asks.
 4. attic, with cuttlefish as the first writer and reader.
 5. A UPS and a wired connection: hardware, outside the repository.
 
