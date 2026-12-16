@@ -1,17 +1,30 @@
-# Cloud firewall of the karin droplet, imported as it is on 2026-12-16.
-# It allows every inbound TCP port; a follow-up change narrows it.
+# Cloud firewall of the karin droplet. Until 2026-12-16 it allowed every inbound TCP port,
+# which exposed Directus on 8055 and an SMTP server on 25.
 resource "digitalocean_firewall" "karin" {
   name        = "p1-firewall"
   droplet_ids = [digitalocean_droplet.karin.id]
 
+  # Websites.
   inbound_rule {
     protocol         = "tcp"
-    port_range       = "all"
+    port_range       = "80"
     source_addresses = ["0.0.0.0/0", "::/0"]
   }
   inbound_rule {
     protocol         = "tcp"
+    port_range       = "443"
+    source_addresses = ["0.0.0.0/0", "::/0"]
+  }
+  # Public SSH: only until the wedding deploy moves to Tailscale. Then this rule goes.
+  inbound_rule {
+    protocol         = "tcp"
     port_range       = "22"
+    source_addresses = ["0.0.0.0/0", "::/0"]
+  }
+  # Tailscale direct connections (otherwise traffic goes through a DERP relay).
+  inbound_rule {
+    protocol         = "udp"
+    port_range       = "41641"
     source_addresses = ["0.0.0.0/0", "::/0"]
   }
 
@@ -29,9 +42,4 @@ resource "digitalocean_firewall" "karin" {
     port_range            = "all"
     destination_addresses = ["0.0.0.0/0", "::/0"]
   }
-}
-
-import {
-  to = digitalocean_firewall.karin
-  id = "282e4d22-2ae7-49f0-a0d3-d41cb975c679"
 }
