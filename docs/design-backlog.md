@@ -18,7 +18,7 @@ Each machine has a role in the network. These roles are the direction, not finis
 What the roles mean for the problems below:
 
 - **Storage (nautilus)** makes it the natural backup and bulk-data target (problem 6), and needs a disk layout for many large, slow disks (problem 5). Data disks are mounted by the configuration but never formatted by the install, so a reinstall of the OS disk keeps them.
-- **Public edge (bigfin)** is the first host that the internet can reach (problem 4), and a cloud VM that boots with legacy BIOS (problem 5). It must stay separate from the tailnet hosts in the trust model (problem 7).
+- **Public edge (bigfin)** is the first host that the internet can reach (problem 4), and a cloud VM that boots with legacy BIOS (problem 5). The servers can reach it, but it cannot reach them: a compromise of the edge stays at the edge (problem 7).
 - **Compute (cuttlefish)** holds the services with the most state and GPU needs (problems 2 and 6).
 - **Laptop (octopus)** is not always on and moves between networks. Whether it is a deploy target like the servers, or only a client of them, is open (problem 7).
 

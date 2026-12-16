@@ -2,7 +2,8 @@
 // tests it on each pull request and applies it after each merge to main.
 // Edits in the admin console are overwritten by the next apply.
 // Design: docs/operator-layer.md.
-// karin.ink droplet deploys: nikopoulospet/karin.ink. The two sets of tags have no path between them.
+// karin.ink droplet deploys: nikopoulospet/karin.ink. The servers reach the droplet; the droplet
+// (the public edge) reaches nothing, so a compromise of the edge does not reach the servers.
 {
 	"tagOwners": {
 		// cuttlefish (and later octopus, squid). Tagged nodes do not expire.
@@ -19,10 +20,10 @@
 		// Your own devices reach everything.
 		{"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
 
-		// Servers reach your devices and each other, but not the karin droplet.
+		// Servers reach your devices, each other and the karin droplet.
 		{
 			"src": ["tag:server"],
-			"dst": ["nikopoulospet@github", "tag:server"],
+			"dst": ["nikopoulospet@github", "tag:server", "tag:karin-server"],
 			"ip":  ["*"],
 		},
 
@@ -55,6 +56,13 @@
 			"dst":    ["tag:server"],
 			"users":  ["peter"],
 		},
+		// Servers (and the agents on them) log in to the karin droplet as a normal user.
+		{
+			"action": "accept",
+			"src":    ["tag:server"],
+			"dst":    ["tag:karin-server"],
+			"users":  ["autogroup:nonroot"],
+		},
 		// Emergency root access: sign in again each time.
 		{
 			"action": "check",
@@ -84,8 +92,13 @@
 			"deny":   ["tag:karin-server:443", "tag:server:22", "tag:server:11434"],
 		},
 		{
-			"src":  "tag:server",
-			"deny": ["tag:karin-server:22", "tag:karin-server:443"],
+			"src":    "tag:server",
+			"accept": ["tag:karin-server:22", "tag:karin-server:443"],
+		},
+		{
+			// The public edge reaches no server.
+			"src":  "tag:karin-server",
+			"deny": ["tag:server:22", "tag:server:443", "tag:server:11434"],
 		},
 		{
 			"src":    "nikopoulospet@github",
@@ -93,6 +106,12 @@
 		},
 	],
 	"sshTests": [
+		{
+			"src":    "tag:server",
+			"dst":    ["tag:karin-server"],
+			"accept": ["deploy"],
+			"deny":   ["root"],
+		},
 		{
 			"src":    "tag:ci",
 			"dst":    ["tag:server"],
