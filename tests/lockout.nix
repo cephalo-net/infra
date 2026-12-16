@@ -7,13 +7,18 @@ pkgs.testers.runNixOSTest {
   node.specialArgs = {
     inherit self;
     inherit (self) inputs;
+    cephaloServices = { };
   };
   node.pkgsReadOnly = false; # modules/base.nix sets nixpkgs.config.allowUnfree
 
   nodes.machine =
     { ... }:
     {
-      imports = [ ../modules ];
+      imports = [
+        ../modules
+        ../modules/server.nix
+        self.inputs.sops-nix.nixosModules.sops
+      ];
       cephalo.gpu.enable = false;
       networking.hostName = "cuttlefish";
       system.stateVersion = "26.11";

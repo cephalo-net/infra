@@ -182,3 +182,18 @@ identities together: deploys fail between the two steps.
 
 6. Set the repository variables `TAILNET_POLICY_ENABLED=true` and `INFRA_ENABLED=true`.
 7. Run `gh workflow run tailnet-policy` once. The first apply only changes the comments in the policy.
+
+## 9. bigfin (public edge) install, 2026-12-16
+
+Done by Claude from cuttlefish; repeat the same way for a new droplet.
+
+1. `digitalocean/bigfin.tf` creates the droplet from Ubuntu with the `cephalo-install` SSH key
+   (private key: `~/.ssh/cephalo-install` on cuttlefish) and a firewall that allows 22 for the install.
+2. Files placed by the install (`--extra-files`, never in git):
+   - `/var/lib/sops-nix/key.txt`: the host's post-quantum age key (`age-keygen -pq`); its public key is in `.sops.yaml`.
+   - `/var/lib/secrets/tailscale-authkey`: a one-time, pre-approved key tagged `tag:edge`, 2 hours.
+   - `/var/lib/secrets/root-password-hash`: console root password (the password: `~/.config/cephalo/bigfin-root-password` on cuttlefish).
+   - `/var/lib/cephalo-certs/<domain>/`: the TLS certificates copied from the karin droplet, used until DNS points to bigfin.
+3. `nix run github:nix-community/nixos-anywhere -- --flake .#bigfin --target-host root@<ip> -i ~/.ssh/cephalo-install --extra-files <dir>`.
+4. bigfin joins the tailnet as `tag:edge`. CI deploys it from the `bigfin` environment (`tag:ci-edge`).
+5. Data: `scripts/migrate-from-karin.sh <ip of a copy of the karin droplet made from a snapshot>`.

@@ -24,9 +24,12 @@ check() {
   echo "- Tailscale is running"
   ssh_ tailscale status --peers=false >/dev/null || return 1
 
-  echo "- Ollama answers"
-  ssh_ curl -sf http://127.0.0.1:11434/api/version || return 1
+  echo "- Ollama answers (where it runs)"
+  ssh_ 'if systemctl cat ollama.service >/dev/null 2>&1; then curl -sf http://127.0.0.1:11434/api/version; else echo "no Ollama on this host"; fi' || return 1
   echo
+
+  echo "- Hosted services (cephalo-health)"
+  ssh_ 'if command -v cephalo-health >/dev/null; then cephalo-health; else echo "no service layer yet"; fi' || return 1
 
   echo "- GPU driver and kernel module match"
   ssh_ 'if command -v nvidia-smi >/dev/null; then nvidia-smi -L; else echo "no GPU in this configuration"; fi' ||

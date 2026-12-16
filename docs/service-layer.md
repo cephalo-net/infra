@@ -1,6 +1,6 @@
 # Service layer design
 
-Status: proposed. Last updated 2026-12-16. "Hosted services" is the proposed design; "Service requirements" and "User environment" are current.
+Status: current (v1), built 2026-12-16 in `modules/services.nix` and `services.nix`. "Tailnet exposure" is not built yet.
 
 The service layer defines how a long-running service runs on any node of cephalo net: cuttlefish, nautilus or bigfin. Every service comes in the same way, whether it is a static site, Directus or OpenClaw.
 
@@ -46,7 +46,7 @@ The flake gives data, never a NixOS module. The service layer reads the definiti
 ### What this repository adds
 
 - The flake as an input in `flake.nix`, pinned in `flake.lock`.
-- One line of placement in the node's configuration: `cephalo.services.enable = [ "karin-ink" "karin-ink-directus" ];`.
+- One entry per service in `services.nix`: the node, the 127.0.0.1 port (containers) and the grant (docs/authorization.md). Placement is in one file for all nodes, so a service moves with a one-line change.
 - The values of the secrets that the definition names, as sops secrets for that node.
 
 ### What the service layer builds from a definition
@@ -70,10 +70,14 @@ The flake gives data, never a NixOS module. The service layer reads the definiti
 
 Data that a service writes (a database, uploads) is state on its node, backed up as [storage.md](storage.md) says. It is not part of the package.
 
-### Not built yet
+### As built
 
-The service layer module, the schema check, the bump workflow and the GitHub App. The first services are OpenClaw on cuttlefish and the three sites on bigfin (karin.ink with Directus, wedding, nikopoulos.xyz) when the public edge moves to NixOS as bigfin.
-
+- **Kinds:** `static` (nginx serves the package) and `container` (Podman, image pinned by digest, state in `/var/lib/<name>`, files from the package mounted read-only). `exec` and `tailnet` exposure are not built: `check` refuses them.
+- **Private service repositories** are read with one read-only deploy key each. `flake.nix` names them through SSH aliases (`git+ssh://git@github-<name>/...`); CI loads the keys from `SERVICE_KEY_*` secrets with `scripts/service-keys.sh`, cuttlefish keeps them in `~/.ssh/cephalo-deploy`.
+- **Version bumps** come from the `cephalo-bump` timer on cuttlefish (`scripts/bump.sh`), every 5 minutes, not from the service repositories: a push dispatch would need write access to this repository.
+- **TLS** on the edge: `cephalo.edge.certs = "seeded"` uses certificates copied into `/var/lib/cephalo-certs` (for a move, until DNS points to the new host); `"acme"` uses Let's Encrypt with HTTP-01.
+- **Health:** every node has `cephalo-health`, which checks each of its services; `scripts/health.sh` runs it in each trial.
+- **Services today:** karin-ink, karin-ink-directus, wedding, nikopoulos-xyz and freshrss, all on bigfin.
 ## Service requirements
 
 A deploy can restart any service at any time. Each service must survive this without loss.

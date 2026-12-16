@@ -1,0 +1,67 @@
+# Placement and grants: which node runs each hosted service, and what it may use.
+# A service repository (a flake input) defines the service; this file is the only place that
+# gives it a node, a port, domains, secrets and route targets. Design: docs/authorization.md.
+#
+#   source    the flake input that defines the service (cephalo.services.<name>)
+#   node      the host that runs it
+#   port      127.0.0.1 port on that node (containers)
+#   grant     the most the definition may ask for; `check` fails on anything more
+#   autoMerge false: version bumps of this service wait for the owner
+{ inputs }:
+{
+  karin-ink = {
+    source = inputs.karin-ink;
+    node = "bigfin";
+    grant = {
+      expose = "public";
+      domains = [ "karin.ink" ];
+      routesTo = [ "karin-ink-directus" ];
+    };
+    autoMerge = true;
+  };
+
+  karin-ink-directus = {
+    source = inputs.karin-ink;
+    node = "bigfin";
+    port = 8055;
+    grant.secrets = [
+      "key"
+      "secret"
+      "admin-email"
+      "admin-password"
+      "smtp-password"
+    ];
+    autoMerge = true;
+  };
+
+  wedding = {
+    source = inputs.wedding;
+    node = "bigfin";
+    grant = {
+      expose = "public";
+      domains = [ "peterandveronicafor.life" ];
+    };
+    autoMerge = true;
+  };
+
+  nikopoulos-xyz = {
+    source = inputs.nikopoulos-xyz;
+    node = "bigfin";
+    grant = {
+      expose = "public";
+      domains = [ "nikopoulos.xyz" ];
+    };
+    autoMerge = true;
+  };
+
+  freshrss = {
+    source = inputs.freshrss;
+    node = "bigfin";
+    port = 8001;
+    grant = {
+      expose = "public";
+      domains = [ "rss.nikopoulos.xyz" ];
+    };
+    autoMerge = true;
+  };
+}

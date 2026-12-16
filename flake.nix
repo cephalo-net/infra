@@ -17,8 +17,29 @@
     };
     # Only for packages that must be current, such as Claude Code.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-  };
+    # Secrets encrypted in this repository (docs/secret-layer.md).
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
+    # Hosted services (docs/service-layer.md). Private repositories, read with one read-only
+    # deploy key each: the host names are SSH aliases (scripts/service-keys.sh sets them up).
+    # services.nix places each service on a node.
+    karin-ink = {
+      url = "git+ssh://git@github-karin-ink/nikopoulospet/karin.ink";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    wedding = {
+      url = "git+ssh://git@github-wedding/nikopoulospet/wedding";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    nikopoulos-xyz = {
+      url = "git+ssh://git@github-nikopoulos-xyz/nikopoulospet/nikopoulos.xyz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    freshrss.url = "git+ssh://git@github-freshrss/nikopoulospet/freshrss";
+  };
   outputs =
     {
       self,
@@ -34,6 +55,7 @@
       hosts = [
         "cuttlefish"
         "nautilus"
+        "bigfin"
       ];
       forHosts = f: nixpkgs.lib.genAttrs hosts f;
     in
@@ -42,9 +64,13 @@
         host:
         nixpkgs.lib.nixosSystem {
           inherit system;
-          specialArgs = { inherit self inputs; };
+          specialArgs = {
+            inherit self inputs;
+            cephaloServices = import ./services.nix { inherit inputs; };
+          };
           modules = [
             disko.nixosModules.disko
+            inputs.sops-nix.nixosModules.sops
             ./hosts/${host}
           ];
         }
@@ -102,6 +128,9 @@
           pkgs.opentofu
           pkgs.doctl
           pkgs.jq
+          pkgs.sops
+          pkgs.age
+          pkgs.ssh-to-age
         ];
       };
 

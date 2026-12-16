@@ -58,6 +58,21 @@
         "type": "github"
       }
     },
+    "freshrss": {
+      "locked": {
+        "lastModified": 1797462542,
+        "narHash": "sha256-Kh/YHCS3qEaePyiM6Zb8X/XsxbNEDW0WcRqsgAdiV0I=",
+        "ref": "refs/heads/main",
+        "rev": "746df02d68f32e7548a06ea672d97d39dcb5ed42",
+        "revCount": 1,
+        "type": "git",
+        "url": "ssh://git@github-freshrss/nikopoulospet/freshrss"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github-freshrss/nikopoulospet/freshrss"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -77,6 +92,46 @@
         "ref": "release-26.11",
         "repo": "home-manager",
         "type": "github"
+      }
+    },
+    "karin-ink": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797462558,
+        "narHash": "sha256-f6+lLc3rZ5FAJ+t+E+x8DeLQ+0dQULJJExZiPM0pMLc=",
+        "ref": "refs/heads/main",
+        "rev": "4aa6f441c0d8dc112ff55583df70799fd2aadca4",
+        "revCount": 17,
+        "type": "git",
+        "url": "ssh://git@github-karin-ink/nikopoulospet/karin.ink"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github-karin-ink/nikopoulospet/karin.ink"
+      }
+    },
+    "nikopoulos-xyz": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797462560,
+        "narHash": "sha256-Uu+g1O1azo+sZ5vrVjXLUhseGB5WZ0Bfvb9qXG3x9gA=",
+        "ref": "refs/heads/main",
+        "rev": "178e56d416432089fe8eae01d0949a7da6dc4f47",
+        "revCount": 2,
+        "type": "git",
+        "url": "ssh://git@github-nikopoulos-xyz/nikopoulospet/nikopoulos.xyz"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github-nikopoulos-xyz/nikopoulospet/nikopoulos.xyz"
       }
     },
     "nixpkgs": {
@@ -115,9 +170,34 @@
       "inputs": {
         "deploy-rs": "deploy-rs",
         "disko": "disko",
+        "freshrss": "freshrss",
         "home-manager": "home-manager",
+        "karin-ink": "karin-ink",
+        "nikopoulos-xyz": "nikopoulos-xyz",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-unstable": "nixpkgs-unstable"
+        "nixpkgs-unstable": "nixpkgs-unstable",
+        "sops-nix": "sops-nix",
+        "wedding": "wedding"
+      }
+    },
+    "sops-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796436265,
+        "narHash": "sha256-FvrkC+tXHYwaAMUzBfKDwbQIvxBHfwhRmUEOt8Tr8gc=",
+        "owner": "Mic92",
+        "repo": "sops-nix",
+        "rev": "c60841d57ffe90c58b845298e873b63cca15afdd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "sops-nix",
+        "type": "github"
       }
     },
     "systems": {
@@ -151,6 +231,26 @@
         "owner": "numtide",
         "repo": "flake-utils",
         "type": "github"
+      }
+    },
+    "wedding": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797462559,
+        "narHash": "sha256-hrJtp9Fp3ki5qjT8H7asi66/dQw7jAbHtTRVsc8c7/s=",
+        "ref": "refs/heads/main",
+        "rev": "d12cd98e52b774daa23ac87bcd37fbe467da3804",
+        "revCount": 25,
+        "type": "git",
+        "url": "ssh://git@github-wedding/nikopoulospet/wedding"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github-wedding/nikopoulospet/wedding"
       }
     }
   },
