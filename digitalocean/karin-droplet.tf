@@ -17,7 +17,3 @@ resource "digitalocean_droplet" "karin" {
   }
 }
 
-import {
-  to = digitalocean_droplet.karin
-  id = "439937036"
-}
