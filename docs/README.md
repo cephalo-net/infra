@@ -5,6 +5,7 @@
 | [configuration-management.md](configuration-management.md) | Current (v1). How the configuration is changed, tested and deployed |
 | [service-layer.md](service-layer.md) | Stub. Requirements for services; full design to come |
 | [operator-layer.md](operator-layer.md) | Current (v1). Tailnet policy and DigitalOcean as code, applied by CI; agents hold read-only credentials |
+| [storage.md](storage.md) | Proposed. nautilus as the storage host: backups (pulled from karin, copied off site), Nix binary cache, bulk data |
 | [upgrades.md](upgrades.md) | Backlog. Additions that are worth it, but not needed for v1 |
 | [design-backlog.md](design-backlog.md) | Open. Machine roles, and the design problems still to solve, in order |
 | [history/2026-12-07-system-architecture.md](history/2026-12-07-system-architecture.md) | Superseded. The first full architecture |
@@ -54,3 +55,7 @@ Newest last. Each entry: what was decided, and why.
 | 2026-12-16 | Rename the repository from `nix-config` to `infra`, during the operator-layer setup (SETUP.md) | It now holds the tailnet policy and the cloud resources, not only NixOS configuration |
 | 2026-12-16 | Site content ships as Nix packages. Each site repo is a flake with `packages.site` and a contract file (`cephalo-site.json`: routes, domains, Directus version). This repository pins the site repos as flake inputs, and a bump pull request deploys them through the merge queue | One deploy path with one rollback for hosts and content. A site's content and the infra it needs arrive in one commit, so they cannot get out of step. No per-site SSH users on the edge. A few minutes from push to live is accepted |
 | 2026-12-16 | A binary cache of our own is optional, first for cuttlefish | Site packages are small and nixpkgs comes from cache.nixos.org. CUDA builds on cuttlefish are where a cache pays off |
+| 2026-12-16 | nautilus is storage only, not a test machine | The install rehearsal on 2026-12-13 was a one-off. The host that holds every backup is not reinstalled for practice |
+| 2026-12-16 | nautilus holds backups, the Nix binary cache and bulk data. OpenTofu state, the off-site backup copy and the recovery keys stay off it | Large, local, rebuildable or copied data belongs at home. Anything needed to recover nautilus or the home network must not depend on them |
+| 2026-12-16 | nautilus pulls backups from karin; karin never pushes | Keeps the one-way rule: the public edge reaches no server, so a compromised edge cannot touch the backups |
+| 2026-12-16 | The off-site backup copy is in a bucket with object lock | Anyone who can merge is root on nautilus. Append-only mode protects only against clients; object lock also protects against root on nautilus |

@@ -1,4 +1,4 @@
-# nautilus: test machine (Alienware Aurora R7, i7-8700, GTX 1060 3 GB).
+# nautilus: storage host (Alienware Aurora R7, i7-8700, GTX 1060 3 GB): backups, Nix cache, bulk data. docs/storage.md
 # Used to rehearse installs and deploys before cuttlefish.
 { ... }:
 {
@@ -15,7 +15,7 @@
   cephalo.gpu.generation = "pascal";
 
   # Shown at login. Proves a change reached the machine through the pipeline.
-  users.motd = "nautilus: cephalo-net test machine. Configured by github.com/cephalo-net/nix-config, deployed through the merge queue.";
+  users.motd = "nautilus: cephalo-net storage host. Configured by github.com/cephalo-net/nix-config, deployed through the merge queue.";
 
   # Wi-Fi only. NetworkManager keeps connection profiles (and their passwords)
   # in /etc/NetworkManager/system-connections on the machine, not in git.
