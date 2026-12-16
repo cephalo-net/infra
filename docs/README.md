@@ -4,6 +4,7 @@
 | --- | --- |
 | [configuration-management.md](configuration-management.md) | Current (v1). How the configuration is changed, tested and deployed |
 | [service-layer.md](service-layer.md) | Stub. Requirements for services; full design to come |
+| [operator-layer.md](operator-layer.md) | Current (v1). Tailnet policy and DigitalOcean as code, applied by CI; agents hold read-only credentials |
 | [upgrades.md](upgrades.md) | Backlog. Additions that are worth it, but not needed for v1 |
 | [design-backlog.md](design-backlog.md) | Open. Machine roles, and the design problems still to solve, in order |
 | [history/2026-12-07-system-architecture.md](history/2026-12-07-system-architecture.md) | Superseded. The first full architecture |
@@ -45,3 +46,9 @@ Newest last. Each entry: what was decided, and why.
 | 2026-12-13 | The one-time boot finds systemd-boot entries by system path | Found in the nautilus install: NixOS 26.11 names entries `nixos-<hash>.conf`, not `nixos-generation-<N>.conf` |
 | 2026-12-14 | Machine roles: cuttlefish compute, nautilus storage, karin (to be renamed) public edge, octopus laptop | Each machine has a specialization in the network; roles set the order of the open design problems |
 | 2026-12-14 | Moving the karin.ink droplet waits for the general designs in design-backlog.md | It needs secrets, services, containers, public exposure, a BIOS/cloud platform, backups and a migration plan, none designed yet |
+| 2026-12-16 | Operator layer: the tailnet policy and DigitalOcean resources are code in this repository, applied by CI. Agents hold only read-only credentials | Agents run the control planes without asking for access, with the same review, history and rollback as host changes. A prompt injection can at most open a pull request |
+| 2026-12-16 | OpenTofu for DigitalOcean, with state in a private Spaces bucket | Open-source, in nixpkgs, same providers as Terraform. State stays in the same account as the resources |
+| 2026-12-16 | Control-plane changes apply after the merge, not in the merge queue | Unlike a NixOS generation, a policy or cloud change cannot be rolled back by the trial. Tailscale's tests and the OpenTofu plan run before the merge |
+| 2026-12-16 | A DigitalOcean plan that deletes or replaces anything waits for the owner (environment `infra-destroy`) | The one change that can lose data. Everything else applies without a person |
+| 2026-12-16 | GitHub settings are not code | No declarative tool worth maintaining for GitHub; a script would only pretend. Settings are changed by hand or `gh api` and recorded in SETUP.md |
+| 2026-12-16 | Rename the repository from `nix-config` to `infra`, during the operator-layer setup (SETUP.md) | It now holds the tailnet policy and the cloud resources, not only NixOS configuration |
