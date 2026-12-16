@@ -6,6 +6,7 @@
 | [service-layer.md](service-layer.md) | Proposed. Hosted services: each service is a flake in its own repository that exports a package and a service definition; this repository places it on a node |
 | [operator-layer.md](operator-layer.md) | Current (v1). Tailnet policy and DigitalOcean as code, applied by CI; agents hold read-only credentials |
 | [storage.md](storage.md) | Proposed. nautilus as the storage host: backups (pulled from karin, copied off site), Nix binary cache, bulk data |
+| [authorization.md](authorization.md) | Proposed. Grants for services, credentials for each pipeline step, the identities and what the owner provides |
 | [upgrades.md](upgrades.md) | Backlog. Additions that are worth it, but not needed for v1 |
 | [design-backlog.md](design-backlog.md) | Open. Machine roles, and the design problems still to solve, in order |
 | [history/2026-12-07-system-architecture.md](history/2026-12-07-system-architecture.md) | Superseded. The first full architecture |
@@ -60,3 +61,9 @@ Newest last. Each entry: what was decided, and why.
 | 2026-12-16 | nautilus pulls backups from karin; karin never pushes | Keeps the one-way rule: the public edge reaches no server, so a compromised edge cannot touch the backups |
 | 2026-12-16 | The off-site backup copy is in a bucket with object lock | Anyone who can merge is root on nautilus. Append-only mode protects only against clients; object lock also protects against root on nautilus |
 | 2026-12-16 | Hosted services replace site packages: each service (site, Directus, OpenClaw) is a flake in `nikopoulospet/<service>` that exports a package and a service definition (`cephalo.services.<name>`). This repository only places it on a node and holds its secrets. Supersedes the 2026-12-16 entry on site packages and `cephalo-site.json` | One model for every service on every node. A service repository does not know its node. It gives data, checked against a fixed schema, never a NixOS module, so it cannot give itself root or raw configuration |
+| 2026-12-16 | Encrypted secrets may live in this public repository, with post-quantum age keys | Owner's decision on the secret layer (problem 1) |
+| 2026-12-16 | The public edge host is named bigfin. It replaces the karin.ink droplet, which keeps its name and tags until it is shut down | Owner's choice; the new host is built from scratch |
+| 2026-12-16 | `nikopoulospet/ArtPages` is archived; nikopoulos.xyz moves to the new private `nikopoulospet/nikopoulos.xyz` | The site is static; the Express server, nginx files and public-SSH deploy were unused or unsafe |
+| 2026-12-16 | The off-site backup copy is not built yet | Owner's decision. nautilus remains the only backup copy until then |
+| 2026-12-16 | Authorization: a service requests, this repository grants; service repositories hold no credentials; version bumps are pulled by a timer on cuttlefish, not pushed by service repositories | A push-based dispatch needs write access to this repository, which is root on every node. Pulling keeps power flowing outward |
+| 2026-12-16 | The owner provides credentials and approves deletes, and is otherwise not involved. Claude runs the rest | Owner's preference. Fewer credentials: the bump timer uses the existing `gh` login on cuttlefish instead of a GitHub App or a machine account |

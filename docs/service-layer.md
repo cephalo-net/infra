@@ -2,7 +2,7 @@
 
 Status: proposed. Last updated 2026-12-16. "Hosted services" is the proposed design; "Service requirements" and "User environment" are current.
 
-The service layer defines how a long-running service runs on any node of cephalo net: cuttlefish, nautilus or karin. Every service comes in the same way, whether it is a static site, Directus or OpenClaw.
+The service layer defines how a long-running service runs on any node of cephalo net: cuttlefish, nautilus or bigfin. Every service comes in the same way, whether it is a static site, Directus or OpenClaw.
 
 ## Hosted services
 
@@ -56,7 +56,7 @@ The flake gives data, never a NixOS module. The service layer reads the definiti
 | `kind` | `static`: files served by nginx (public) or a small static server (tailnet). `exec`: a systemd unit. `container`: a Podman unit, allowed only for images without a Nix package |
 | Every service | Its own user, `StateDirectory`, `Restart=always` with start limits, the sandbox defaults (`ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`), resource limits |
 | `expose.level = "tailnet"` | `tailscale serve` to the service on 127.0.0.1 |
-| `expose.level = "public"` | An nginx virtual host with ACME, the routes and the upload limit. Allowed only on a node with the public-edge role (karin). DNS records are OpenTofu code in `digitalocean/` |
+| `expose.level = "public"` | An nginx virtual host with ACME, the routes and the upload limit. Allowed only on a node with the public-edge role (bigfin). DNS records are OpenTofu code in `digitalocean/` |
 | `health` | An entry in `/etc/cephalo/services.json`. `health.sh` checks every entry during the trial |
 | `secrets` | `LoadCredential` from sops, read by the service from `$CREDENTIALS_DIRECTORY` |
 | `state.backup` | An entry that the backup pull on nautilus reads ([storage.md](storage.md)) |
@@ -72,7 +72,7 @@ Data that a service writes (a database, uploads) is state on its node, backed up
 
 ### Not built yet
 
-The service layer module, the schema check, the bump workflow and the GitHub App. The first services are OpenClaw on cuttlefish and the three karin sites (karin.ink with Directus, wedding, nikopoulos.xyz) when karin moves to NixOS.
+The service layer module, the schema check, the bump workflow and the GitHub App. The first services are OpenClaw on cuttlefish and the three sites on bigfin (karin.ink with Directus, wedding, nikopoulos.xyz) when the public edge moves to NixOS as bigfin.
 
 ## Service requirements
 
