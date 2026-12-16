@@ -1,18 +1,23 @@
 // Tailnet policy. This file is the source of truth: the tailnet-policy workflow
 // tests it on each pull request and applies it after each merge to main.
 // Edits in the admin console are overwritten by the next apply.
-// Design: docs/operator-layer.md.
-// karin.ink droplet deploys: nikopoulospet/karin.ink. The servers reach the droplet; the droplet
-// (the public edge) reaches nothing, so a compromise of the edge does not reach the servers.
+// Design: docs/operator-layer.md, docs/authorization.md.
+//
+// Trust: the servers (tag:server) reach the public edge; the edge reaches nothing.
+// bigfin (tag:edge) replaces the karin.ink droplet (tag:karin-server).
 {
 	"tagOwners": {
-		// cuttlefish (and later octopus, squid). Tagged nodes do not expire.
+		// cuttlefish and nautilus. Tagged nodes do not expire.
 		"tag:server": ["autogroup:admin"],
-		// Ephemeral GitHub Actions runners for cephalo-net/infra.
+		// bigfin: the public edge, a DigitalOcean droplet.
+		"tag:edge": ["autogroup:admin"],
+		// Ephemeral GitHub Actions runners of cephalo-net/infra that deploy the servers.
 		"tag:ci": ["autogroup:admin"],
-		// The karin.ink DigitalOcean droplet.
+		// Ephemeral GitHub Actions runners of cephalo-net/infra that deploy bigfin.
+		"tag:ci-edge": ["autogroup:admin"],
+		// The karin.ink droplet, until bigfin replaces it.
 		"tag:karin-server": ["autogroup:admin"],
-		// Ephemeral GitHub Actions runners for nikopoulospet/karin.ink.
+		// Ephemeral GitHub Actions runners for nikopoulospet/karin.ink, until the move.
 		"tag:karin-ci": ["autogroup:admin"],
 	},
 
@@ -20,15 +25,16 @@
 		// Your own devices reach everything.
 		{"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
 
-		// Servers reach your devices, each other and the karin droplet.
+		// Servers reach your devices, each other and the edge.
 		{
 			"src": ["tag:server"],
-			"dst": ["nikopoulospet@github", "tag:server", "tag:karin-server"],
+			"dst": ["nikopoulospet@github", "tag:server", "tag:edge", "tag:karin-server"],
 			"ip":  ["*"],
 		},
 
-		// cephalo-net/infra CI reaches only SSH on the servers.
+		// infra CI reaches only SSH: tag:ci on the servers, tag:ci-edge on the edge.
 		{"src": ["tag:ci"], "dst": ["tag:server"], "ip": ["tcp:22"]},
+		{"src": ["tag:ci-edge"], "dst": ["tag:edge"], "ip": ["tcp:22"]},
 
 		// karin.ink CI reaches only SSH on the karin droplet.
 		{"src": ["tag:karin-ci"], "dst": ["tag:karin-server"], "ip": ["tcp:22"]},
@@ -42,11 +48,17 @@
 			"dst":    ["autogroup:self"],
 			"users":  ["autogroup:nonroot", "root"],
 		},
-		// Deploys: infra CI logs in as deploy.
+		// Deploys: infra CI logs in as deploy, each tag on its own nodes.
 		{
 			"action": "accept",
 			"src":    ["tag:ci"],
 			"dst":    ["tag:server"],
+			"users":  ["deploy"],
+		},
+		{
+			"action": "accept",
+			"src":    ["tag:ci-edge"],
+			"dst":    ["tag:edge"],
 			"users":  ["deploy"],
 		},
 		// Daily work on the servers.
@@ -56,25 +68,33 @@
 			"dst":    ["tag:server"],
 			"users":  ["peter"],
 		},
-		// Servers (and the agents on them) log in to the karin droplet as a normal user.
+		// Servers (and the agents on them) log in to the edge and the karin droplet as a normal user.
 		{
 			"action": "accept",
 			"src":    ["tag:server"],
-			"dst":    ["tag:karin-server"],
+			"dst":    ["tag:edge", "tag:karin-server"],
 			"users":  ["autogroup:nonroot"],
+		},
+		// Temporary, for the move from the karin droplet: the servers copy data to bigfin as root.
+		// Removed when the move is done.
+		{
+			"action": "accept",
+			"src":    ["tag:server"],
+			"dst":    ["tag:edge"],
+			"users":  ["root"],
 		},
 		// Emergency root access: sign in again each time.
 		{
 			"action": "check",
 			"src":    ["autogroup:member"],
-			"dst":    ["tag:server", "tag:karin-server"],
+			"dst":    ["tag:server", "tag:edge", "tag:karin-server"],
 			"users":  ["root"],
 		},
-		// Your access to the karin droplet as a normal user.
+		// Your access to the edge and the karin droplet as a normal user.
 		{
 			"action": "check",
 			"src":    ["autogroup:member"],
-			"dst":    ["tag:karin-server"],
+			"dst":    ["tag:edge", "tag:karin-server"],
 			"users":  ["autogroup:nonroot"],
 		},
 	],
@@ -84,25 +104,34 @@
 		{
 			"src":    "tag:ci",
 			"accept": ["tag:server:22"],
-			"deny":   ["tag:server:443", "tag:server:11434", "tag:karin-server:22"],
+			"deny":   ["tag:server:443", "tag:server:11434", "tag:edge:22", "tag:karin-server:22"],
+		},
+		{
+			"src":    "tag:ci-edge",
+			"accept": ["tag:edge:22"],
+			"deny":   ["tag:edge:443", "tag:server:22", "tag:karin-server:22"],
 		},
 		{
 			"src":    "tag:karin-ci",
 			"accept": ["tag:karin-server:22"],
-			"deny":   ["tag:karin-server:443", "tag:server:22", "tag:server:11434"],
+			"deny":   ["tag:karin-server:443", "tag:server:22", "tag:server:11434", "tag:edge:22"],
 		},
 		{
 			"src":    "tag:server",
-			"accept": ["tag:karin-server:22", "tag:karin-server:443"],
+			"accept": ["tag:edge:22", "tag:edge:443", "tag:karin-server:22", "tag:karin-server:443"],
 		},
 		{
 			// The public edge reaches no server.
+			"src":  "tag:edge",
+			"deny": ["tag:server:22", "tag:server:443", "tag:server:11434"],
+		},
+		{
 			"src":  "tag:karin-server",
 			"deny": ["tag:server:22", "tag:server:443", "tag:server:11434"],
 		},
 		{
 			"src":    "nikopoulospet@github",
-			"accept": ["tag:server:22", "tag:karin-server:22", "tag:karin-server:443"],
+			"accept": ["tag:server:22", "tag:edge:22", "tag:edge:443", "tag:karin-server:22"],
 		},
 	],
 	"sshTests": [
@@ -113,14 +142,25 @@
 			"deny":   ["root"],
 		},
 		{
+			"src":    "tag:server",
+			"dst":    ["tag:edge"],
+			"accept": ["peter", "root"],
+		},
+		{
 			"src":    "tag:ci",
 			"dst":    ["tag:server"],
 			"accept": ["deploy"],
 			"deny":   ["root", "peter"],
 		},
 		{
+			"src":    "tag:ci-edge",
+			"dst":    ["tag:edge"],
+			"accept": ["deploy"],
+			"deny":   ["root", "peter"],
+		},
+		{
 			"src":  "tag:karin-ci",
-			"dst":  ["tag:server"],
+			"dst":  ["tag:server", "tag:edge"],
 			"deny": ["deploy", "root", "peter"],
 		},
 	],
