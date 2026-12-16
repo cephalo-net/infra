@@ -1,6 +1,7 @@
-# cuttlefish config
+# cephalo-net infra
 
-NixOS configuration for cuttlefish. GitHub Actions deploys it with deploy-rs.
+NixOS configuration for every node of cephalo net (cuttlefish, nautilus, bigfin), the tailnet policy,
+DigitalOcean, and the hosted services. GitHub Actions deploys it with deploy-rs.
 The design is in [docs/](docs/README.md); read
 [docs/configuration-management.md](docs/configuration-management.md) before
 changing the pipeline.
@@ -12,7 +13,7 @@ changing the pipeline.
 - Open every pull request with the `open-pr` skill
   ([.agents/skills/open-pr/SKILL.md](.agents/skills/open-pr/SKILL.md)). It turns
   on auto-merge, so the pull request joins the merge queue when `check` passes.
-  The `trial` job then applies it to cuttlefish and runs the health check.
+  The `trial` job then applies it to every node it changes and runs the health check.
 - Format with `nix fmt -- $(git ls-files '*.nix')`. Before a push, run
   `nix flake check --no-build` and
   `nix eval --raw .#nixosConfigurations.cuttlefish.config.system.build.toplevel.drvPath`.
@@ -24,9 +25,11 @@ changing the pipeline.
 
 ## Layout
 
-- `hosts/<name>/`: one folder per machine (hardware, disk). cuttlefish is compute; nautilus is storage (backups, Nix cache, bulk data)
+- `hosts/<name>/`: one folder per machine (hardware, disk). cuttlefish is compute; nautilus is storage (backups, Nix cache, bulk data); bigfin is the public edge (DigitalOcean)
+- `services.nix`: hosted services: which node runs each one, its port and its grant. The services come from their own repositories (flake inputs)
 - `hosts/common/boot.nix`: systemd-boot, panic=10, watchdog, shared by all hosts
-- `modules/`: base, access (users, sudo, Tailscale SSH), gpu, ollama, user (home-manager)
+- `modules/`: every node: base, access (users, sudo, Tailscale SSH), services (the service layer). `modules/server.nix`: cuttlefish and nautilus only: gpu, ollama, user (home-manager)
+- `secrets/`, `.sops.yaml`: secrets encrypted with sops (post-quantum age keys)
 - `home/peter.nix`: peter's tools and user services, including Claude Code remote control
 - `scripts/apply.sh`: switch, or one-time boot when initrd/kernel/kernel-modules change (`DEPLOY_HOST` picks the host)
 - `scripts/health.sh`: health check over the tailnet
@@ -34,6 +37,7 @@ changing the pipeline.
 - `tailscale/policy.hujson`: the tailnet policy, applied by the `tailnet-policy` workflow
 - `digitalocean/`: DigitalOcean resources in OpenTofu, applied by the `digitalocean` workflow
 - `scripts/tofu-plan.sh`, `scripts/do-import.sh`: OpenTofu plan and apply for CI; import of existing resources
+- `scripts/changed-hosts.sh`, `scripts/service-keys.sh`, `scripts/bump.sh`: which nodes a commit changes; read access to the service repositories; version bumps of the services
 - `tests/lockout.nix`: VM test run by `check`
 - `.github/workflows/`: ci (check, trial), deploy, health, tailnet-policy, digitalocean
 - `.agents/skills/open-pr/`: open a pull request with auto-merge on. Skills live in

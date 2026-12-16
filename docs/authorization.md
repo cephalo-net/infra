@@ -1,6 +1,6 @@
 # Authorization
 
-Status: proposed. Last updated 2026-12-16. Who and what may change each part of cephalo net, and with which credential.
+Status: current (v1). Last updated 2026-12-16. Who and what may change each part of cephalo net, and with which credential.
 
 ## Rules
 
@@ -36,9 +36,9 @@ cephalo.services.karin-ink = {
 | 1 | Push to a service repository | The owner, collaborators, Claude | Write that repository | Their GitHub accounts |
 | 2 | Service repository CI (build, tests) | `GITHUB_TOKEN` | Read its own repository | None stored |
 | 3 | Version bump | `cephalo-bump` timer on cuttlefish, as `peter` | Every few minutes: compare each service repository's `main` with `flake.lock`; open a pull request with auto-merge (`open-pr`) that changes only that input | `peter`'s `gh` login on cuttlefish |
-| 4 | `check` | `GITHUB_TOKEN` + `SERVICE_READ_TOKEN` | Evaluate the configuration, including private service flakes. Check the grants. A pull request from a `bump/` branch may change only `flake.lock` entries of service inputs | `SERVICE_READ_TOKEN`: fine-grained token, contents read on the service repositories only. Repository secret |
+| 4 | `check` | `GITHUB_TOKEN` + `SERVICE_KEY_*` (one read-only deploy key per service repository) | Evaluate the configuration, including private service flakes. Check the grants. A pull request from a `bump/` branch may change only `flake.lock` entries of service inputs | `SERVICE_READ_TOKEN`: fine-grained token, contents read on the service repositories only. Repository secret |
 | 5 | Merge queue | GitHub ruleset | Merge only after `check` and `trial`. No bypass, admins included | Repository settings |
-| 6 | `trial`, `deploy` for node X | GitHub OIDC → Tailscale federated identity for node X | Tailscale SSH as `deploy` to node X only (`tag:ci-X` → `tag:X`, port 22) | None stored. The identity trusts only environment X |
+| 6 | `trial`, `deploy` for node X | GitHub OIDC → Tailscale federated identity for node X | Tailscale SSH as `deploy`, port 22: `tag:ci` (environments cuttlefish, nautilus) reaches the servers, `tag:ci-edge` (environment bigfin) reaches the edge | None stored. The identity trusts only environment X |
 | 7 | Activation | `deploy`, then root on node X | Switch the system | sudo rule on the node |
 | 8 | Secrets to services | The node's age key | Decrypt that node's secrets; each service reads only the secrets in its grant, through `LoadCredential` | Key on the node, made by the node itself |
 | 9 | Tailnet policy | Federated identities | Test (`policy_file:read`), apply (`policy_file`) | None stored |
@@ -68,5 +68,5 @@ Each goes directly into GitHub settings or a file on cuttlefish, never into a ch
 | Tailscale one-time key | Pre-approved, tag of the new node | On the new node, at install |
 | DigitalOcean tokens (2) | `cephalo-read`: read. `cephalo-admin`: full access | read: `infra-plan` and `~/.config/cephalo/digitalocean`. admin: `infra`, `infra-destroy` |
 | Spaces keys (2) | State bucket only: read, read-write | `infra-plan`; `infra` and `infra-destroy` |
-| `SERVICE_READ_TOKEN` | Fine-grained, contents read, the service repositories | Repository secret |
+| Service deploy keys | Read-only deploy key per service repository, made by Claude (no owner action) | `SERVICE_KEY_*` repository secrets; `~/.ssh/cephalo-deploy` on cuttlefish |
 | sops admin key | Post-quantum age key | Private part in the owner's password manager; public part in `.sops.yaml` |

@@ -36,6 +36,11 @@ entry_for() {
   basename "$entry"
 }
 
+# The boot loader on the host: systemd-boot (cuttlefish, nautilus) or GRUB (bigfin).
+loader() {
+  if ssh_ test -d /boot/loader/entries; then echo systemd-boot; else echo grub; fi
+}
+
 generation() {
   # /nix/var/nix/profiles/system -> system-42-link -> 42
   ssh_ readlink "$PROFILE" | sed -E 's/^system-([0-9]+)-link$/\1/'
@@ -78,6 +83,22 @@ run() {
     return 0
   fi
 
+  if [[ "$(loader)" == grub ]]; then
+    # GRUB (bigfin): no one-time entry. The new build becomes the default and the host reboots;
+    # a build that does not come up needs the console (DigitalOcean recovery).
+    echo "Boot change on GRUB: reboot into the new build"
+    current_gen=$(generation)
+    deploy_ "$flake" --boot
+    printf 'mode=reboot-grub\ncurrent_gen=%s\nout=%s\n' "$current_gen" "$out" >"$STATE"
+    ssh_ sudo systemctl reboot || true
+    wait_for_host
+    if [[ "$(ssh_ readlink -f /run/booted-system)" != "$out" ]]; then
+      echo "The host did not boot the new build" >&2
+      return 1
+    fi
+    return 0
+  fi
+
   echo "Boot change: one-time boot into the new build"
   current_gen=$(generation)
   current_entry=$(entry_for "$(ssh_ readlink -f "$PROFILE")")
@@ -111,6 +132,14 @@ revert() {
   local main_flake="${1:?main dir}"
   # shellcheck disable=SC1090
   [[ -f "$STATE" ]] && source "$STATE"
+  if [[ "${mode:-}" == "reboot-grub" ]]; then
+    echo "Returning to generation ${current_gen} with a reboot (GRUB)"
+    ssh_ sudo nix-env -p "$PROFILE" --switch-generation "$current_gen"
+    ssh_ sudo "$PROFILE/bin/switch-to-configuration" boot
+    ssh_ sudo systemctl reboot || true
+    wait_for_host
+    return 0
+  fi
   if [[ "${mode:-}" == "reboot" ]]; then
     echo "Returning to generation ${current_gen} with a reboot"
     ssh_ sudo nix-env -p "$PROFILE" --switch-generation "$current_gen"

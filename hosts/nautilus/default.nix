@@ -7,6 +7,7 @@
     ./disk.nix
     ../common/boot.nix
     ../../modules
+    ../../modules/server.nix
   ];
 
   networking.hostName = "nautilus";

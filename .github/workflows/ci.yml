@@ -1,5 +1,7 @@
 # check: on every pull request and every merge queue branch.
-# trial: only on merge queue branches, only after check passes.
+# trial: only on merge queue branches, only after check passes. One commit goes to every node
+# whose system changes (cuttlefish, nautilus, bigfin), each in its own job; if any node fails,
+# every node returns to main. The `trial` job sums them up for the merge queue's required check.
 name: ci
 
 on:
@@ -8,6 +10,13 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # Read-only deploy keys for the private service repositories (flake inputs).
+  SERVICE_KEY_KARIN_INK: ${{ secrets.SERVICE_KEY_KARIN_INK }}
+  SERVICE_KEY_WEDDING: ${{ secrets.SERVICE_KEY_WEDDING }}
+  SERVICE_KEY_NIKOPOULOS_XYZ: ${{ secrets.SERVICE_KEY_NIKOPOULOS_XYZ }}
+  SERVICE_KEY_FRESHRSS: ${{ secrets.SERVICE_KEY_FRESHRSS }}
 
 jobs:
   check:
@@ -27,8 +36,17 @@ jobs:
           extra_nix_config: |
             system-features = nixos-test benchmark big-parallel kvm
 
-      - name: nix flake check (evaluation, VM lockout test)
+      - name: Read access to the service repositories
+        run: scripts/service-keys.sh
+
+      - name: nix flake check (evaluation, grants, VM lockout test)
         run: nix flake check -L
+
+      - name: Every node evaluates
+        run: |
+          for host in $(nix eval --json .#deploy.nodes --apply builtins.attrNames | jq -r '.[]'); do
+            echo "$host: $(nix eval --raw ".#nixosConfigurations.${host}.config.system.build.toplevel.drvPath")"
+          done
 
       - name: OpenTofu format and validate (no credentials)
         run: |
@@ -36,17 +54,38 @@ jobs:
           nix develop -c tofu -chdir=digitalocean init -backend=false -input=false
           nix develop -c tofu -chdir=digitalocean validate
 
-  trial:
-    # Skipped (counts as passing) until cuttlefish runs NixOS: set DEPLOY_ENABLED=true then.
+  hosts:
+    # Which nodes this commit changes, compared with main. The commit stamp is left out,
+    # so a change that touches only one node trials only that node.
     if: github.event_name == 'merge_group' && vars.DEPLOY_ENABLED == 'true'
     needs: check
     runs-on: ubuntu-latest
-    environment: cuttlefish
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - uses: cachix/install-nix-action@v31
+      - run: scripts/service-keys.sh
+      - id: diff
+        run: scripts/changed-hosts.sh . ./main >>"$GITHUB_OUTPUT"
+
+  trial-host:
+    if: github.event_name == 'merge_group' && needs.hosts.outputs.changed != '[]'
+    needs: hosts
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.hosts.outputs.changed) }}
+    environment: ${{ matrix.host }}
     env:
-      # The host to deploy to (repository variable). Defaults to cuttlefish.
-      DEPLOY_HOST: ${{ vars.DEPLOY_HOST || 'cuttlefish' }}
+      DEPLOY_HOST: ${{ matrix.host }}
     concurrency:
-      group: cuttlefish-deploy
+      group: deploy-${{ matrix.host }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -61,19 +100,18 @@ jobs:
           path: main
 
       - uses: cachix/install-nix-action@v31
+      - run: scripts/service-keys.sh
 
       - uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
-          tags: tag:ci
+          tags: ${{ vars.TS_TAGS || 'tag:ci' }}
 
-      - name: Apply the queue branch (switch, or one-time reboot)
-        id: apply
+      - name: Apply the queue branch (switch, or reboot)
         run: nix run .#apply -- run .
 
       - name: Health check
-        id: health
         run: nix run .#health
 
       - name: Make a rebooted build permanent
@@ -82,3 +120,46 @@ jobs:
       - name: Return to main
         if: failure()
         run: nix run .#apply -- revert ./main
+
+  revert:
+    # One node failed: the others return to main too, so no node runs a commit that did not merge.
+    if: failure() && github.event_name == 'merge_group' && needs.hosts.outputs.changed != '[]'
+    needs: [hosts, trial-host]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.hosts.outputs.changed) }}
+    environment: ${{ matrix.host }}
+    env:
+      DEPLOY_HOST: ${{ matrix.host }}
+    concurrency:
+      group: deploy-${{ matrix.host }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: cachix/install-nix-action@v31
+      - run: scripts/service-keys.sh
+      - uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: ${{ vars.TS_TAGS || 'tag:ci' }}
+      - run: nix run .#apply -- run .
+
+  trial:
+    # The required check: passes only if every changed node passed its trial.
+    if: always() && github.event_name == 'merge_group'
+    needs: [check, hosts, trial-host]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "check=${{ needs.check.result }} hosts=${{ needs.hosts.result }} trial-host=${{ needs.trial-host.result }}"
+          [[ "${{ needs.check.result }}" == success ]]
+          [[ "${{ needs.hosts.result }}" == success || "${{ needs.hosts.result }}" == skipped ]]
+          [[ "${{ needs.trial-host.result }}" == success || "${{ needs.trial-host.result }}" == skipped ]]

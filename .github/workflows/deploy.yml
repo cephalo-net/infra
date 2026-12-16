@@ -1,25 +1,55 @@
-# After a merge: apply main. It already passed its trial, so normally nothing
-# changes. The environment records the commit as live.
+# After a merge: apply main to every node it changed. They already passed their trials, so
+# normally nothing changes. Each node's environment records the commit as live.
 name: deploy
 
 on:
   push:
     branches: [main]
-  workflow_dispatch: # also used by hand to return to main
+  workflow_dispatch: # by hand: apply main to every node (also used to return to main)
 
 permissions:
   contents: read
 
+env:
+  SERVICE_KEY_KARIN_INK: ${{ secrets.SERVICE_KEY_KARIN_INK }}
+  SERVICE_KEY_WEDDING: ${{ secrets.SERVICE_KEY_WEDDING }}
+  SERVICE_KEY_NIKOPOULOS_XYZ: ${{ secrets.SERVICE_KEY_NIKOPOULOS_XYZ }}
+  SERVICE_KEY_FRESHRSS: ${{ secrets.SERVICE_KEY_FRESHRSS }}
+
 jobs:
-  deploy:
+  hosts:
     if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
-    environment: cuttlefish
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: cachix/install-nix-action@v31
+      - run: scripts/service-keys.sh
+      - id: diff
+        run: |
+          if [[ "${{ github.event_name }}" == workflow_dispatch ]]; then
+            echo "changed=$(nix eval --json .#deploy.nodes --apply builtins.attrNames)" >>"$GITHUB_OUTPUT"
+          else
+            git worktree add ../previous HEAD^
+            scripts/changed-hosts.sh . ../previous >>"$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    if: needs.hosts.outputs.changed != '[]'
+    needs: hosts
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.hosts.outputs.changed) }}
+    environment: ${{ matrix.host }}
     env:
-      # The host to deploy to (repository variable). Defaults to cuttlefish.
-      DEPLOY_HOST: ${{ vars.DEPLOY_HOST || 'cuttlefish' }}
+      DEPLOY_HOST: ${{ matrix.host }}
     concurrency:
-      group: cuttlefish-deploy
+      group: deploy-${{ matrix.host }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -27,11 +57,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
+      - run: scripts/service-keys.sh
       - uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
-          tags: tag:ci
+          tags: ${{ vars.TS_TAGS || 'tag:ci' }}
       - run: nix run .#apply -- run .
       - run: nix run .#health
       - run: nix run .#apply -- confirm

@@ -9,10 +9,13 @@ permissions:
 jobs:
   health:
     runs-on: ubuntu-latest
-    environment: cuttlefish
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [cuttlefish, nautilus, bigfin]
+    environment: ${{ matrix.host }}
     env:
-      # The host to deploy to (repository variable). Defaults to cuttlefish.
-      DEPLOY_HOST: ${{ vars.DEPLOY_HOST || 'cuttlefish' }}
+      DEPLOY_HOST: ${{ matrix.host }}
     permissions:
       contents: read
       id-token: write
@@ -23,5 +26,5 @@ jobs:
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
-          tags: tag:ci
+          tags: ${{ vars.TS_TAGS || 'tag:ci' }}
       - run: nix run .#health
