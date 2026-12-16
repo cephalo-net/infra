@@ -15,7 +15,7 @@ tofu -chdir="$DIR" plan -input=false -lock=false -out="$PLAN" >/dev/null
 
 JSON="$(tofu -chdir="$DIR" show -json "$PLAN")"
 # A replace shows as ["delete","create"] or ["create","delete"]: both count as destructive.
-CHANGES="$(jq '[.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] | length' <<<"$JSON")"
+CHANGES="$(jq '[.resource_changes[]? | select((.change.actions != ["no-op"] and .change.actions != ["read"]) or .change.importing != null)] | length' <<<"$JSON")"
 DESTRUCTIVE="$(jq '[.resource_changes[]? | select(.change.actions | index("delete"))] | length' <<<"$JSON")"
 TEXT="$(tofu -chdir="$DIR" show -no-color "$PLAN")"
 
@@ -26,8 +26,8 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   {
     echo "### $DIR: $CHANGES changes, $DESTRUCTIVE deletes or replaces"
     echo
-    jq -r '.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])
-           | "- `\(.change.actions | join("/"))` \(.address)"' <<<"$JSON"
+    jq -r '.resource_changes[]? | select((.change.actions != ["no-op"] and .change.actions != ["read"]) or .change.importing != null)
+           | "- `\(if .change.importing != null and .change.actions == ["no-op"] then "import" else (.change.actions | join("/")) end)` \(.address)"' <<<"$JSON"
     echo
     echo '<details><summary>Full plan</summary>'
     echo

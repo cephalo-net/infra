@@ -2,9 +2,9 @@
 # do-import: bring existing DigitalOcean resources under OpenTofu, once per resource.
 # Needs only a read-only DIGITALOCEAN_TOKEN; it never touches the remote state.
 #   nix develop -c scripts/do-import.sh
-# Writes digitalocean/imports.tf (import blocks) and digitalocean/generated.tf (configuration
-# that OpenTofu generated from the live resources). Review generated.tf, move what to keep into
-# named files, and open a pull request: the plan must show only imports, no changes.
+# Writes digitalocean/imports.tf (import blocks) to start from. Then write the resources by hand
+# next to their import blocks (see the end of this file), and open a pull request:
+# the plan must show only imports, no changes.
 set -euo pipefail
 
 : "${DIGITALOCEAN_TOKEN:?set DIGITALOCEAN_TOKEN (read-only is enough)}"
@@ -12,7 +12,6 @@ export DIGITALOCEAN_ACCESS_TOKEN="$DIGITALOCEAN_TOKEN"
 ROOT="$(git rev-parse --show-toplevel)"
 DIR="$ROOT/digitalocean"
 OUT="$DIR/imports.tf"
-rm -f "$DIR/generated.tf"
 
 # A resource name from any string: lower case, [a-z0-9_], not starting with a digit.
 name() { tr '[:upper:]' '[:lower:]' <<<"$1" | sed -E 's/[^a-z0-9]+/_/g; s/^_+|_+$//g; s/^([0-9])/r_\1/'; }
@@ -45,12 +44,6 @@ name() { tr '[:upper:]' '[:lower:]' <<<"$1" | sed -E 's/[^a-z0-9]+/_/g; s/^_+|_+
 } >"$OUT"
 echo "Wrote $OUT"
 
-# Generate configuration against a throwaway local state, so the real state is never touched.
-WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
-cp "$DIR"/*.tf "$WORK"/
-printf 'terraform {\n  backend "local" {}\n}\n' >"$WORK/backend_override.tf"
-tofu -chdir="$WORK" init -input=false >/dev/null
-tofu -chdir="$WORK" plan -input=false -generate-config-out=generated.tf >/dev/null
-cp "$WORK/generated.tf" "$DIR/generated.tf"
-echo "Wrote $DIR/generated.tf. Review it, keep what should be managed, then open a pull request."
+# OpenTofu's -generate-config-out is not used: for the digitalocean provider it writes empty
+# optional fields that the provider rejects. Write the resources by hand from the live values
+# (doctl ... -o json), keep the import blocks next to them, and plan until it shows only imports.
