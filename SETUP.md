@@ -163,7 +163,7 @@ identities together: deploys fail between the two steps.
      domain and reserved IP; read on everything else.
    - A read-only API token, used by plans and by the agent. On cuttlefish:
      `install -m 600 /dev/stdin ~/.config/cephalo/digitalocean <<< "<token>"`.
-5. **GitHub environments** (Claude can create these with `gh api` once asked):
+5. **GitHub environments.** Created on 2026-12-16 with the branch rules and reviewer below; fill in the variables and secrets:
 
    | Environment | Branches | Variables | Secrets |
    | --- | --- | --- | --- |
