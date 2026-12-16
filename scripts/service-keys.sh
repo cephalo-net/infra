@@ -15,4 +15,7 @@ for var in $(compgen -v SERVICE_KEY_); do
 done
 chmod 600 ~/.ssh/config
 # GitHub's published host keys, so the first connection is verified.
-curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' >>~/.ssh/known_hosts
+auth=()
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then auth=(-H "Authorization: Bearer $GITHUB_TOKEN"); fi
+curl -fsS --retry 5 --retry-all-errors "${auth[@]}" https://api.github.com/meta |
+  jq -r '.ssh_keys[] | "github.com " + .' >>~/.ssh/known_hosts

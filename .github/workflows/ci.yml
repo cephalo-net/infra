@@ -17,6 +17,8 @@ env:
   SERVICE_KEY_WEDDING: ${{ secrets.SERVICE_KEY_WEDDING }}
   SERVICE_KEY_NIKOPOULOS_XYZ: ${{ secrets.SERVICE_KEY_NIKOPOULOS_XYZ }}
   SERVICE_KEY_FRESHRSS: ${{ secrets.SERVICE_KEY_FRESHRSS }}
+  # Authenticated calls to the GitHub API (its SSH host keys): unauthenticated runners get rate-limited.
+  GITHUB_TOKEN: ${{ github.token }}
 
 jobs:
   check:
