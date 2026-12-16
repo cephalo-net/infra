@@ -63,7 +63,7 @@ flowchart TB
 | Every pull request | `check` runs `tofu fmt -check` and `tofu validate`, with no credentials |
 | Pull request | `plan` with a read-only token and a read-only Spaces key (environment `infra-plan`). The plan goes to the job summary |
 | After the merge | `gate` plans again and counts deletes and replaces. `apply` runs in `infra` when there are none, else in `infra-destroy`, which waits for the owner. The apply plans again and refuses a plan with more deletes than the gate counted |
-| Credentials in GitHub | `infra-plan`: read-only token and Spaces key. `infra` and `infra-destroy` (main only): a custom-scoped token (droplet, firewall, domain, reserved IP, read on the rest) and a read-write Spaces key |
+| Credentials in GitHub | `infra-plan`: read-only token and read-only Spaces key. `infra` and `infra-destroy` (main only): a full-access token and a read-write Spaces key. With one write token, the approval on `infra-destroy` catches mistakes but not a deliberate merge; a third token without delete, in `infra`, would close that gap |
 | Existing resources | `scripts/do-import.sh` writes `import` blocks and generated configuration from the live account, with a read-only token and a throwaway local state. The first pull request after an import must plan no changes |
 
 Why OpenTofu: it is the open-source fork of Terraform with the same providers, and it is in nixpkgs.

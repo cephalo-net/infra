@@ -42,7 +42,7 @@ cephalo.services.karin-ink = {
 | 7 | Activation | `deploy`, then root on node X | Switch the system | sudo rule on the node |
 | 8 | Secrets to services | The node's age key | Decrypt that node's secrets; each service reads only the secrets in its grant, through `LoadCredential` | Key on the node, made by the node itself |
 | 9 | Tailnet policy | Federated identities | Test (`policy_file:read`), apply (`policy_file`) | None stored |
-| 10 | DigitalOcean | Tokens in environments | `infra-plan`: read. `infra`: create and update, no delete. `infra-destroy`: delete, after the owner's approval | Environment secrets |
+| 10 | DigitalOcean | Tokens in environments | `infra-plan`: read. `infra`: full access, used only when the plan has no deletes. `infra-destroy`: the same token, after the owner's approval | Environment secrets |
 | 11 | Backups | `backup` user on nautilus | Tailscale SSH to bigfin as a user that can only read the data to back up | Tailnet policy and a user on bigfin |
 
 ## Identities
@@ -66,7 +66,7 @@ Each goes directly into GitHub settings or a file on cuttlefish, never into a ch
 | Tailscale deploy identity per node | `auth_keys`, tag `tag:ci-<node>` | Environment `<node>` |
 | Tailscale read client | `devices:core:read`, `policy_file:read` | `~/.config/cephalo/tailscale` on cuttlefish |
 | Tailscale one-time key | Pre-approved, tag of the new node | On the new node, at install |
-| DigitalOcean tokens (4) | plan: read. apply: create, read, update. destroy: apply plus delete. agent: read | `infra-plan`, `infra`, `infra-destroy`, `~/.config/cephalo/digitalocean` |
+| DigitalOcean tokens (2) | `cephalo-read`: read. `cephalo-admin`: full access | read: `infra-plan` and `~/.config/cephalo/digitalocean`. admin: `infra`, `infra-destroy` |
 | Spaces keys (2) | State bucket only: read, read-write | `infra-plan`; `infra` and `infra-destroy` |
 | `SERVICE_READ_TOKEN` | Fine-grained, contents read, the service repositories | Repository secret |
 | sops admin key | Post-quantum age key | Private part in the owner's password manager; public part in `.sops.yaml` |
