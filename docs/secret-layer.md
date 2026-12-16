@@ -1,20 +1,20 @@
 # Keys and secrets
 
-Status: proposed. Last updated 2026-12-14. Solves problem 1 of [design-backlog.md](design-backlog.md). Nothing here is built yet.
+Status: accepted, not built. Last updated 2026-12-16. Solves problem 1 of [design-backlog.md](design-backlog.md).
 
-Secrets are encrypted with sops and kept in this repository. Each host has its own key and can decrypt only its own secrets. A secret changes the same way as everything else: a pull request, a trial, a merge. One file is still placed by hand at install: the private key of the host.
+Secrets are encrypted with sops and kept in this repository. Each host has its own key and can decrypt only its own secrets. A secret changes the same way as everything else: a pull request, a trial, a merge. The owner provides the admin key once; Claude does everything else.
 
-## Decisions needed
+## Decisions
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 | --- | --- | --- |
-| 1 | Is it acceptable to keep encrypted secrets in a public repository? | Yes, with post-quantum keys and the rotation rules below. A private repository would need a GitHub credential in CI, which the pipeline avoids today |
-| 2 | Where does the admin key live? | On the one machine where you edit secrets, with a copy in your password manager. Not on cuttlefish, where agents run |
-| 3 | What is the first job that uses the long-lived Claude token? | One small scheduled job on cuttlefish. The token is useless until a job needs it, so choose the job first |
+| 1 | Is it acceptable to keep encrypted secrets in a public repository? | Yes, with post-quantum keys and the rotation rules below (owner, 2026-12-16) |
+| 2 | Where does the admin key live? | Private key in the owner's password manager and on the owner's own machine. Not on cuttlefish, where agents run. The owner gives only the public key |
+| 3 | What is the first use? | The secrets of bigfin, the new public edge host: Directus `KEY`, `SECRET` and admin password, and the Resend SMTP key. They are needed for the move from the karin.ink droplet. The long-lived Claude token waits until a job needs it |
 
 ## Requirements
 
-- No secret is readable in git, in the Nix store, in a CI log or on a GitHub runner.
+- No secret that a host or service uses is readable in git, in the Nix store, in a CI log or on a GitHub runner. CI operator credentials (below) are the one exception, and they never reach a host.
 - A host can read only its own secrets. A service can read only the secrets that it names.
 - A new host gets access with one documented procedure.
 - Each secret has an owner, an expiry date and a rotation procedure.
@@ -46,6 +46,8 @@ The last row is the limit of this design. A merged change runs as root, so it ca
 | Login state | `~/.claude`, `~/.config/gh` | Home directory | Settings and history: problem 6. The Claude login itself: never copied, log in again on each machine |
 | One-time install key | Tailscale auth key | Made at install, used once | None |
 | Operator credential | Tailscale admin credentials, the admin age key | Password manager | Password manager |
+| CI operator credential | DigitalOcean tokens and Spaces keys, `SERVICE_READ_TOKEN` ([authorization.md](authorization.md)) | GitHub environment or repository secrets, scoped to what the pipeline does | None. Make a new one |
+| Agent read-only credential | Claude's read-only Tailscale client and DigitalOcean token | `secrets/cuttlefish/`, delivered with `owner = "peter"` and mode 0400: the exception to the `LoadCredential` rule, because Claude runs in `peter`'s session and these can only read | Git |
 
 A login that renews or rewrites itself is state and cannot be a deployed secret: the host would change its copy, and the next deploy would put the old one back.
 
@@ -91,7 +93,7 @@ creation_rules:
     age: [*admin, *cuttlefish, *nautilus]
 ```
 
-One file for each secret has a useful effect: encryption needs only the public keys. A secret can be added or replaced on any machine, without the admin key and without access to the other secrets. The public edge host (karin) never gets access to `secrets/shared/`.
+One file for each secret has a useful effect: encryption needs only the public keys. A secret can be added or replaced on any machine, without the admin key and without access to the other secrets. The public edge host (bigfin) never gets access to `secrets/shared/`.
 
 ## From git to a service
 
@@ -214,10 +216,14 @@ How to revoke a token is not in the Claude Code documentation that we read. Find
 ### New host
 
 1. In the installer, after disko, make the key: `age-keygen -o /mnt/var/lib/sops-nix/key.txt` (directory 0700, file 0600). Only the public key leaves the machine.
-2. In a pull request, add the public key to `.sops.yaml`, then run `sops updatekeys` on the files that the host needs. This step needs the admin key.
+2. In a pull request, add the public key to `.sops.yaml`. A new host gets new secret values, encrypted to its key and the admin key with public keys only, so Claude does this without the owner. Only giving the host an existing secret (`sops updatekeys`) needs the admin key.
 3. After the merge, run `nixos-install` from `main`.
 
 A reinstall makes a new key and replaces the old one in `.sops.yaml`.
+
+### Existing hosts (cuttlefish, nautilus)
+
+They make their own key through a deploy: a oneshot unit runs before sops-nix, creates `/var/lib/sops-nix/key.txt` if it is missing, and writes the public key to `/var/lib/sops-nix/key.pub` (readable by all). Claude reads the public key and adds it to `.sops.yaml` in the next pull request. The private key never leaves the host.
 
 ### Rotation
 
@@ -262,11 +268,11 @@ Not tested: the rollback through the real pipeline, the Wi-Fi profile, and a rea
 
 ## Rollout
 
-One pull request for each step. Steps 1 and 2 run on nautilus first, which needs `DEPLOY_HOST=nautilus` for that time.
+One pull request for each step, on cuttlefish (the pipeline host). nautilus is storage, not a test machine.
 
 1. Add sops-nix, the keys and one fake secret, with the VM test and the CI checks.
 2. Deploy a secret that the host cannot decrypt, on purpose, and confirm that the pipeline rolls back.
-3. Add the Claude token and its first job on cuttlefish. Done when the job runs and remote control still works.
+3. Add the secrets of bigfin as the first real use (Directus and Resend), when bigfin is built. The Claude token and its first job come when a job needs it.
 4. Move the root password hash, then Wi-Fi.
 5. Update [SETUP.md](../SETUP.md): the host key replaces the hand-placed password hash and Wi-Fi profile.
 
