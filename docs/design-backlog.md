@@ -11,7 +11,7 @@ Each machine has a role in the network. These roles are the direction, not finis
 | Machine | Role | Notes |
 | --- | --- | --- |
 | cuttlefish | Compute | Better CPU and GPU (RTX 3070). Inference (Ollama), agents, builds |
-| nautilus | Storage | To be fitted with a large amount of slow HDD storage. Also today's test machine for installs and deploys |
+| nautilus | Storage | Backups, the Nix binary cache and bulk data ([storage.md](storage.md)). To be fitted with a large amount of slow HDD storage. Not a test machine |
 | karin (to be renamed) | Public edge | The outward-facing machine: public websites and services. A DigitalOcean droplet today |
 | octopus | Laptop | The primary development endpoint |
 
@@ -31,7 +31,7 @@ What the roles mean for the problems below:
 | 3 | **Container policy** | When, if ever, a container is allowed, and in which form: native Nix package, NixOS `oci-containers` (Podman), or NixOS containers (systemd-nspawn). The rule for choosing | Rule today: no containers. Directus (Docker) is the first real case against it |
 | 4 | **Exposure model** | How a service is reached: tailnet only (`tailscale serve` ports, or a name per service), or the public internet (open ports, TLS and ACME, reverse proxy, DNS, rate limits). How public hosts stay separate in the trust model | Everything is tailnet only. Nothing public is designed |
 | 5 | **Platforms and install** | Which host types are supported, and how each installs and boots: bare-metal UEFI (systemd-boot), legacy BIOS (GRUB, `grub-reboot` for the one-time boot), cloud VMs (provider networking, `nixos-anywhere` over SSH). Networking: wired, Wi-Fi (NetworkManager), cloud. Disk layouts, including many large disks | Only bare-metal UEFI installed from USB is tested (nautilus) |
-| 6 | **State, backup and restore** | Where state lives, what is backed up and where, how restores are tested, and how a stateful service (database, uploads) moves between hosts | Not designed. Only the rule that state is never rebuilt |
+| 6 | **State, backup and restore** | Where state lives, what is backed up and where, how restores are tested, and how a stateful service (database, uploads) moves between hosts | Storage and backup proposed in [storage.md](storage.md). Moving a stateful service between hosts is still problem 9 |
 | 7 | **Multi-host deploy and trust** | Deploying to several hosts (one at a time or all), per-host GitHub environments and Tailscale identities, which CI may reach which host, tag groups per trust domain, and which machines are deploy targets | One target through `DEPLOY_HOST`. Tags exist case by case (`tag:server`, `tag:karin-*`) |
 | 8 | **App deploys and OS configuration** | Where the host configuration ends and an application begins. How an app repository (for example the karin.ink site and Directus schema) ships to a host that this repository configures: flake input, an artifact the host pulls, or its own pipeline | Decided: site repos are flakes pinned here as inputs (decision log, 2026-12-16). Not built |
 | 9 | **Moving a live service** | Moving a running service to a new host: data copy, DNS change, accepted downtime, rollback, and checks before the old host is shut down | Not designed |

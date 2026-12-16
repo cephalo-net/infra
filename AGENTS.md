@@ -24,7 +24,7 @@ changing the pipeline.
 
 ## Layout
 
-- `hosts/<name>/`: one folder per machine (hardware, disk). cuttlefish is the server; nautilus is the test machine
+- `hosts/<name>/`: one folder per machine (hardware, disk). cuttlefish is compute; nautilus is storage (backups, Nix cache, bulk data)
 - `hosts/common/boot.nix`: systemd-boot, panic=10, watchdog, shared by all hosts
 - `modules/`: base, access (users, sudo, Tailscale SSH), gpu, ollama, user (home-manager)
 - `home/peter.nix`: peter's tools and user services, including Claude Code remote control
