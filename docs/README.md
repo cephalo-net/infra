@@ -3,7 +3,7 @@
 | Doc | Status |
 | --- | --- |
 | [configuration-management.md](configuration-management.md) | Current (v1). How the configuration is changed, tested and deployed |
-| [service-layer.md](service-layer.md) | Stub. Requirements for services; full design to come |
+| [service-layer.md](service-layer.md) | Proposed. Hosted services: each service is a flake in its own repository that exports a package and a service definition; this repository places it on a node |
 | [operator-layer.md](operator-layer.md) | Current (v1). Tailnet policy and DigitalOcean as code, applied by CI; agents hold read-only credentials |
 | [storage.md](storage.md) | Proposed. nautilus as the storage host: backups (pulled from karin, copied off site), Nix binary cache, bulk data |
 | [upgrades.md](upgrades.md) | Backlog. Additions that are worth it, but not needed for v1 |
@@ -59,3 +59,4 @@ Newest last. Each entry: what was decided, and why.
 | 2026-12-16 | nautilus holds backups, the Nix binary cache and bulk data. OpenTofu state, the off-site backup copy and the recovery keys stay off it | Large, local, rebuildable or copied data belongs at home. Anything needed to recover nautilus or the home network must not depend on them |
 | 2026-12-16 | nautilus pulls backups from karin; karin never pushes | Keeps the one-way rule: the public edge reaches no server, so a compromised edge cannot touch the backups |
 | 2026-12-16 | The off-site backup copy is in a bucket with object lock | Anyone who can merge is root on nautilus. Append-only mode protects only against clients; object lock also protects against root on nautilus |
+| 2026-12-16 | Hosted services replace site packages: each service (site, Directus, OpenClaw) is a flake in `nikopoulospet/<service>` that exports a package and a service definition (`cephalo.services.<name>`). This repository only places it on a node and holds its secrets. Supersedes the 2026-12-16 entry on site packages and `cephalo-site.json` | One model for every service on every node. A service repository does not know its node. It gives data, checked against a fixed schema, never a NixOS module, so it cannot give itself root or raw configuration |

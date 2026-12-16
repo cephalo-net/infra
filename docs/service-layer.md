@@ -1,8 +1,78 @@
-# Cuttlefish service layer design
+# Service layer design
 
-Status: stub. Last updated 2026-12-08.
+Status: proposed. Last updated 2026-12-16. "Hosted services" is the proposed design; "Service requirements" and "User environment" are current.
 
-This doc will define how services run on cuttlefish. For now it holds only the requirements that came from [configuration-management.md](configuration-management.md). The full design comes later.
+The service layer defines how a long-running service runs on any node of cephalo net: cuttlefish, nautilus or karin. Every service comes in the same way, whether it is a static site, Directus or OpenClaw.
+
+## Hosted services
+
+A hosted service is a flake in its own repository, `nikopoulospet/<service>`. The repository can be private and stays on the owner's account. The flake does not know which node runs it. This repository decides that.
+
+```mermaid
+flowchart LR
+  svc["nikopoulospet/service<br/>flake: package + service definition"] -- "push: dispatch" --> bump["bump pull request here<br/>nix flake update service"]
+  bump --> q["check, merge queue, trial<br/>only on nodes whose system changed"]
+  q --> node["target node<br/>new NixOS generation"]
+  place["hosts/node: cephalo.services.enable"] --> q
+```
+
+### What a service flake exports
+
+- `packages.<system>.<name>`: the built service: a program, or files to serve.
+- `cephalo.services.<name>`: one **service definition** for each service, as plain data. One repository can hold several services: karin.ink has the site and Directus.
+
+  ```nix
+  cephalo.services.karin-ink = {
+    description = "Karin's art gallery";
+    kind = "static";               # static | exec | container
+    # exec: command and args; container: image pinned by digest
+    port = null;                    # for exec and container: 127.0.0.1 only
+    health = { type = "http"; path = "/"; };
+    expose = {
+      level = "public";             # none | tailnet | public
+      domains = [ "karin.ink" "www.karin.ink" ];
+      routes = { "/api/" = "karin-ink-directus"; };  # paths sent to another service
+      maxUpload = "100M";
+    };
+    secrets = [ ];                  # names only; values are sops secrets here
+    state = { dirs = [ ]; backup = false; reason = "files are in the package"; };
+    resources = { memoryMax = "256M"; };
+    after = [ ];                    # other services on the same node
+  };
+  ```
+
+The flake gives data, never a NixOS module. The service layer reads the definition against a fixed schema and turns it into configuration. Thus a service repository cannot give itself root, extra capabilities, other users' files or raw nginx configuration, and a bad definition fails `check`.
+
+### What this repository adds
+
+- The flake as an input in `flake.nix`, pinned in `flake.lock`.
+- One line of placement in the node's configuration: `cephalo.services.enable = [ "karin-ink" "karin-ink-directus" ];`.
+- The values of the secrets that the definition names, as sops secrets for that node.
+
+### What the service layer builds from a definition
+
+| From | It builds |
+| --- | --- |
+| `kind` | `static`: files served by nginx (public) or a small static server (tailnet). `exec`: a systemd unit. `container`: a Podman unit, allowed only for images without a Nix package |
+| Every service | Its own user, `StateDirectory`, `Restart=always` with start limits, the sandbox defaults (`ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`), resource limits |
+| `expose.level = "tailnet"` | `tailscale serve` to the service on 127.0.0.1 |
+| `expose.level = "public"` | An nginx virtual host with ACME, the routes and the upload limit. Allowed only on a node with the public-edge role (karin). DNS records are OpenTofu code in `digitalocean/` |
+| `health` | An entry in `/etc/cephalo/services.json`. `health.sh` checks every entry during the trial |
+| `secrets` | `LoadCredential` from sops, read by the service from `$CREDENTIALS_DIRECTORY` |
+| `state.backup` | An entry that the backup pull on nautilus reads ([storage.md](storage.md)) |
+
+### Deploys
+
+1. A merge to `main` in the service repository sends a `repository_dispatch` to this repository.
+2. A workflow runs `nix flake update <service>` and opens a pull request with auto-merge. It uses a GitHub App token: auto-merge turned on by the github-actions bot does not join the merge queue. The same app lets CI read private service repositories.
+3. The pull request goes through `check`, the merge queue and a trial. The trial deploys only the nodes whose system changed, so a service update does not wait for other nodes.
+4. Push to live takes a few minutes. A failed trial rolls the node back, like any other change.
+
+Data that a service writes (a database, uploads) is state on its node, backed up as [storage.md](storage.md) says. It is not part of the package.
+
+### Not built yet
+
+The service layer module, the schema check, the bump workflow and the GitHub App. The first services are OpenClaw on cuttlefish and the three karin sites (karin.ink with Directus, wedding, nikopoulos.xyz) when karin moves to NixOS.
 
 ## Service requirements
 
