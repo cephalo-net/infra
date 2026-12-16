@@ -156,13 +156,20 @@ identities together: deploys fail between the two steps.
 3. **Tailscale: agent's read-only client.** An OAuth client with `devices:core:read` and
    `policy_file:read`. On cuttlefish, as peter:
    `install -m 600 /dev/stdin ~/.config/cephalo/tailscale <<< "<client id>:<secret>"`.
-4. **DigitalOcean.**
-   - A Spaces bucket `cephalo-net-tofu-state` in `sfo3`, private, with versioning on.
-   - Spaces access keys limited to that bucket: one read-only, one read-write.
-   - A custom-scoped API token for CI: create, read, update and delete on droplet, firewall,
-     domain and reserved IP; read on everything else.
-   - A read-only API token, used by plans and by the agent. On cuttlefish:
-     `install -m 600 /dev/stdin ~/.config/cephalo/digitalocean <<< "<token>"`.
+4. **DigitalOcean.** The owner made two API tokens in the console (API > Tokens), because tokens
+   cannot be made through the API. Claude did the rest on 2026-12-16 with them:
+   - `cephalo-read` (Read Only, 1 year): `~/.config/cephalo/digitalocean` on cuttlefish, and
+     `DIGITALOCEAN_TOKEN` in `infra-plan`.
+   - `cephalo-admin` (Full Access, 1 year): `~/.config/cephalo/digitalocean-admin` on cuttlefish
+     (setup only), and `DIGITALOCEAN_TOKEN` in `infra` and `infra-destroy`.
+   - Spaces bucket `cephalo-net-tofu-state` in `nyc3` (next to the droplet in `nyc1`), private,
+     versioning on.
+   - Spaces keys limited to that bucket: `cephalo-tofu-state-read` (`infra-plan`, and
+     `~/.config/cephalo/spaces-read` for the agent) and `cephalo-tofu-state-readwrite` (`infra`,
+     `infra-destroy`).
+
+   To write a token file on cuttlefish without Ctrl-D:
+   `read -rsp 'token: ' t && printf '%s\n' "$t" | install -D -m 600 /dev/stdin <file>; unset t`.
 5. **GitHub environments.** Created on 2026-12-16 with the branch rules and reviewer below; fill in the variables and secrets:
 
    | Environment | Branches | Variables | Secrets |
