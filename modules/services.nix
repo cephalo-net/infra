@@ -318,6 +318,7 @@ let
     text = ''
       # Checks every hosted service on this node. Called by scripts/health.sh during each trial.
       failed=0
+      # shellcheck disable=SC2329 # unused on a node without services
       check() {
         local name="$1"
         shift
