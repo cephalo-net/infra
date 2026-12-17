@@ -77,7 +77,8 @@ in
       # command, ExecStartPre included, so without "-" the mkdir could never run.
       WorkingDirectory = "-%h/Projects";
       ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/Projects";
-      ExecStart = "${claude-code}/bin/claude remote-control --name cuttlefish";
+      # Named after the machine, so each host shows up as itself in the Claude app.
+      ExecStart = "${claude-code}/bin/claude remote-control --name ${osConfig.networking.hostName}";
       Environment = [
         # Nix updates Claude Code through flake.lock pull requests.
         "DISABLE_AUTOUPDATER=1"
