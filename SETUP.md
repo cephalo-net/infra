@@ -196,4 +196,5 @@ Done by Claude from cuttlefish; repeat the same way for a new droplet.
    - `/var/lib/cephalo-certs/<domain>/`: the TLS certificates copied from the karin droplet, used until DNS points to bigfin.
 3. `nix run github:nix-community/nixos-anywhere -- --flake .#bigfin --target-host root@<ip> -i ~/.ssh/cephalo-install --extra-files <dir>`.
 4. bigfin joins the tailnet as `tag:edge`. CI deploys it from the `bigfin` environment (`tag:ci-edge`).
-5. Data: `scripts/migrate-from-karin.sh <ip of a copy of the karin droplet made from a snapshot>`.
+5. Data: `scripts/migrate-from-karin.sh <ip of a copy of the karin droplet made from a snapshot>`, once at install and again just before the DNS change. Needs the temporary tailnet rule that lets the servers log in to bigfin as root (removed after the move).
+6. After DNS points to bigfin: `cephalo.edge.certs = "acme"`, and remove the install rule for port 22 from `digitalocean/bigfin.tf`.

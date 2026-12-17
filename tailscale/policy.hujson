@@ -75,14 +75,6 @@
 			"dst":    ["tag:edge", "tag:karin-server"],
 			"users":  ["autogroup:nonroot"],
 		},
-		// Temporary, for the move from the karin droplet: the servers copy data to bigfin as root.
-		// Removed when the move is done.
-		{
-			"action": "accept",
-			"src":    ["tag:server"],
-			"dst":    ["tag:edge"],
-			"users":  ["root"],
-		},
 		// Emergency root access: sign in again each time.
 		{
 			"action": "check",
@@ -144,7 +136,8 @@
 		{
 			"src":    "tag:server",
 			"dst":    ["tag:edge"],
-			"accept": ["peter", "root"],
+			"accept": ["peter"],
+			"deny":   ["root"],
 		},
 		{
 			"src":    "tag:ci",
