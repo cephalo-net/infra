@@ -73,7 +73,7 @@ Data that a service writes (a database, uploads) is state on its node, backed up
 ### As built
 
 - **Kinds:** `static` (nginx serves the package) and `container` (Podman, image pinned by digest, state in `/var/lib/<name>`, files from the package mounted read-only). `exec` and `tailnet` exposure are not built: `check` refuses them.
-- **Private service repositories** are read with one read-only deploy key each. `flake.nix` names them through SSH aliases (`git+ssh://git@github-<name>/...`); CI loads the keys from `SERVICE_KEY_*` secrets with `scripts/service-keys.sh`, cuttlefish keeps them in `~/.ssh/cephalo-deploy`.
+- **Private service repositories** are read with one read-only deploy key each. `flake.nix` names them through SSH aliases (`git+ssh://git@github-<name>/...`); CI loads the keys from the `SERVICE_KEYS` secret (one JSON object: alias to key) with `scripts/service-keys.sh`, so a new service repository changes the secret, not the workflows, cuttlefish keeps them in `~/.ssh/cephalo-deploy`.
 - **Version bumps** come from the `cephalo-bump` timer on cuttlefish (`scripts/bump.sh`), every 5 minutes, not from the service repositories: a push dispatch would need write access to this repository.
 - **TLS** on the edge: `cephalo.edge.certs = "seeded"` uses certificates copied into `/var/lib/cephalo-certs` (for a move, until DNS points to the new host); `"acme"` uses Let's Encrypt with HTTP-01.
 - **Health:** every node has `cephalo-health`, which checks each of its services; `scripts/health.sh` runs it in each trial.

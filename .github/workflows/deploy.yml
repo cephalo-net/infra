@@ -11,10 +11,7 @@ permissions:
   contents: read
 
 env:
-  SERVICE_KEY_KARIN_INK: ${{ secrets.SERVICE_KEY_KARIN_INK }}
-  SERVICE_KEY_WEDDING: ${{ secrets.SERVICE_KEY_WEDDING }}
-  SERVICE_KEY_NIKOPOULOS_XYZ: ${{ secrets.SERVICE_KEY_NIKOPOULOS_XYZ }}
-  SERVICE_KEY_FRESHRSS: ${{ secrets.SERVICE_KEY_FRESHRSS }}
+  SERVICE_KEYS: ${{ secrets.SERVICE_KEYS }}
   # Authenticated calls to the GitHub API (its SSH host keys): unauthenticated runners get rate-limited.
   GITHUB_TOKEN: ${{ github.token }}
 

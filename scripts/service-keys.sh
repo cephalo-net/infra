@@ -2,13 +2,13 @@
 # service-keys: let this machine read the private service repositories (flake inputs).
 # Each repository has its own read-only deploy key; flake.nix reaches each through an SSH alias
 # (github-<name>) that picks the right key. Used by CI; cuttlefish has the same setup in ~/.ssh.
-#   SERVICE_KEY_<NAME>=<private key> scripts/service-keys.sh   (NAME: KARIN_INK, WEDDING, ...)
+#   SERVICE_KEYS='{"<name>": "<private key>", ...}' scripts/service-keys.sh
+# Adding a service repository adds one entry to the SERVICE_KEYS secret; the workflows do not change.
 set -euo pipefail
 
 install -d -m 700 ~/.ssh ~/.ssh/cephalo-deploy
-for var in $(compgen -v SERVICE_KEY_); do
-  alias=$(echo "${var#SERVICE_KEY_}" | tr '[:upper:]_' '[:lower:]-')
-  printf '%s\n' "${!var}" >~/.ssh/cephalo-deploy/"$alias"
+for alias in $(jq -r 'keys[]' <<<"${SERVICE_KEYS:?SERVICE_KEYS is not set}"); do
+  jq -r --arg a "$alias" '.[$a]' <<<"$SERVICE_KEYS" >~/.ssh/cephalo-deploy/"$alias"
   chmod 600 ~/.ssh/cephalo-deploy/"$alias"
   printf 'Host github-%s\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/cephalo-deploy/%s\n  IdentitiesOnly yes\n\n' \
     "$alias" "$alias" >>~/.ssh/config
