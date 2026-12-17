@@ -64,4 +64,15 @@
     };
     autoMerge = true;
   };
+
+  # Demo: proves that a push to its repository deploys itself.
+  cephalo-hello = {
+    source = inputs.cephalo-hello;
+    node = "bigfin";
+    grant = {
+      expose = "public";
+      domains = [ "hello.nikopoulos.xyz" ];
+    };
+    autoMerge = true;
+  };
 }

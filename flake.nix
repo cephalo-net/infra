@@ -39,6 +39,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     freshrss.url = "git+ssh://git@github-freshrss/nikopoulospet/freshrss";
+    cephalo-hello = {
+      url = "git+ssh://git@github-cephalo-hello/nikopoulospet/cephalo-hello";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     {
