@@ -38,6 +38,7 @@ changing the pipeline.
 - `digitalocean/`: DigitalOcean resources in OpenTofu, applied by the `digitalocean` workflow
 - `scripts/tofu-plan.sh`, `scripts/do-import.sh`: OpenTofu plan and apply for CI; import of existing resources
 - `scripts/changed-hosts.sh`, `scripts/service-keys.sh`, `scripts/bump.sh`: which nodes a commit changes; read access to the service repositories; version bumps of the services
+- `scripts/dns-records.sh`, `scripts/dns-early.sh`: DNS records from the grants in services.nix; creating new ones in the merge queue
 - `tests/lockout.nix`: VM test run by `check`
 - `.github/workflows/`: ci (check, trial), deploy, health, tailnet-policy, digitalocean
 - `.agents/skills/open-pr/`: open a pull request with auto-merge on. Skills live in

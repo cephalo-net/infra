@@ -10,6 +10,10 @@ DIR="${1:?usage: tofu-plan.sh <dir> [--apply]}"
 MODE="${2:-}"
 PLAN="$(mktemp -d)/plan.tfplan"
 
+# DNS records of the hosted services come from the grants in services.nix.
+if [[ -f "$DIR/dns.tf" ]]; then
+  "$(dirname "$0")/dns-records.sh" >"$DIR/services.auto.tfvars.json"
+fi
 tofu -chdir="$DIR" init -input=false -backend-config=backend.hcl >/dev/null
 tofu -chdir="$DIR" plan -input=false -lock=false -out="$PLAN" >/dev/null
 

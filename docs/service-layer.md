@@ -70,6 +70,14 @@ The flake gives data, never a NixOS module. The service layer reads the definiti
 
 Data that a service writes (a database, uploads) is state on its node, backed up as [storage.md](storage.md) says. It is not part of the package.
 
+### Adding a public service
+
+One commit in this repository: the flake input in `flake.nix` and one entry in `services.nix` (node, grant with the domains). The deploy key goes into the `SERVICE_KEYS` secret first.
+
+- **DNS:** the A records of every granted public domain come from `services.nix` (`scripts/dns-records.sh`, read by `digitalocean/dns.tf`). Nobody writes them by hand. A domain must be inside a zone in `dns.tf`.
+- **Order:** in the merge queue, the `dns` job creates the records of new domains (`scripts/dns-early.sh`, creates only) before the trial, so Let's Encrypt can validate during the trial. Changes and deletes of records wait for the apply after the merge, deletes for the owner. A record made for a trial that fails stays, pointing at a node that does not serve it yet.
+- **Switch:** the `dns` job needs the `infra` environment to allow merge queue branches (`gh-readonly-queue/main/*`) and `DNS_EARLY_ENABLED=true`. That is the owner's decision; until then, new records are created after the merge and a new public service needs a second commit (or a first one with only the grant).
+
 ### As built
 
 - **Kinds:** `static` (nginx serves the package) and `container` (Podman, image pinned by digest, state in `/var/lib/<name>`, files from the package mounted read-only). `exec` and `tailnet` exposure are not built: `check` refuses them.

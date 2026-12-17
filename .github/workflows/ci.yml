@@ -53,11 +53,37 @@ jobs:
           nix develop -c tofu -chdir=digitalocean init -backend=false -input=false
           nix develop -c tofu -chdir=digitalocean validate
 
+  dns:
+    # New public domains of hosted services get their DNS records before the trial, so
+    # Let's Encrypt can validate them while the trial deploys the service. Creates only.
+    # Off until the owner lets the infra environment deploy from merge queue branches
+    # (gh-readonly-queue/main/*) and sets DNS_EARLY_ENABLED=true. Until then new records are
+    # created after the merge, and a new public service takes a second commit.
+    if: github.event_name == 'merge_group' && vars.INFRA_ENABLED == 'true' && vars.DNS_EARLY_ENABLED == 'true'
+    needs: check
+    runs-on: ubuntu-latest
+    environment: infra # allows main and the merge queue branches
+    concurrency:
+      group: digitalocean
+      cancel-in-progress: false
+    env:
+      TF_IN_AUTOMATION: "1"
+      DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.SPACES_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Create the records of new public domains
+        run: nix develop -c scripts/dns-early.sh
+
   hosts:
     # Which nodes this commit changes, compared with main. The commit stamp is left out,
     # so a change that touches only one node trials only that node.
-    if: github.event_name == 'merge_group' && vars.DEPLOY_ENABLED == 'true'
-    needs: check
+    if: >-
+      always() && github.event_name == 'merge_group' && vars.DEPLOY_ENABLED == 'true' &&
+      needs.check.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.dns.result)
+    needs: [check, dns]
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
@@ -154,11 +180,12 @@ jobs:
   trial:
     # The required check: passes only if every changed node passed its trial.
     if: always() && github.event_name == 'merge_group'
-    needs: [check, hosts, trial-host]
+    needs: [check, dns, hosts, trial-host]
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "check=${{ needs.check.result }} hosts=${{ needs.hosts.result }} trial-host=${{ needs.trial-host.result }}"
+          echo "check=${{ needs.check.result }} dns=${{ needs.dns.result }} hosts=${{ needs.hosts.result }} trial-host=${{ needs.trial-host.result }}"
           [[ "${{ needs.check.result }}" == success ]]
+          [[ "${{ needs.dns.result }}" == success || "${{ needs.dns.result }}" == skipped ]]
           [[ "${{ needs.hosts.result }}" == success || "${{ needs.hosts.result }}" == skipped ]]
           [[ "${{ needs.trial-host.result }}" == success || "${{ needs.trial-host.result }}" == skipped ]]
