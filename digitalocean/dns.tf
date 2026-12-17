@@ -1,10 +1,8 @@
-# DNS zones hosted at DigitalOcean. Imported 2026-12-16; moved to bigfin the same day.
+# DNS zones hosted at DigitalOcean. Imported 2026-12-16; moved to bigfin the same day; the
+# karin droplet and the dead blog and social records removed 2026-12-17.
 locals {
   # The public edge: every live site points here.
   edge_ip = digitalocean_droplet.bigfin.ipv4_address
-  # The old karin droplet. Only blog and social still point here: they serve nothing, and
-  # deleting a record needs the owner (infra-destroy), so they wait for the droplet's shutdown.
-  karin_ip = "24.199.81.203"
 }
 
 resource "digitalocean_domain" "karin_ink" {
@@ -49,9 +47,8 @@ resource "digitalocean_record" "karin_ink_resend_send" {
 }
 
 # nikopoulos.xyz
-# The live names point to the edge; blog and social to the old droplet (see locals).
 resource "digitalocean_record" "nikopoulos_xyz" {
-  for_each = { "@" = local.edge_ip, "rss" = local.edge_ip, "blog" = local.karin_ip, "social" = local.karin_ip }
+  for_each = { "@" = local.edge_ip, "rss" = local.edge_ip }
   domain   = digitalocean_domain.nikopoulos_xyz.id
   type     = "A"
   name     = each.key
