@@ -80,11 +80,11 @@
     },
     "freshrss": {
       "locked": {
-        "lastModified": 1797462542,
-        "narHash": "sha256-Kh/YHCS3qEaePyiM6Zb8X/XsxbNEDW0WcRqsgAdiV0I=",
+        "lastModified": 1797468736,
+        "narHash": "sha256-VnxRXkmbzIuGuReYFiOSGQObl0M7mrBClhRRCbcVoWo=",
         "ref": "refs/heads/main",
-        "rev": "746df02d68f32e7548a06ea672d97d39dcb5ed42",
-        "revCount": 1,
+        "rev": "5ad06fe4d0111ded7c812bb255e09f8f3aba8b36",
+        "revCount": 2,
         "type": "git",
         "url": "ssh://git@github-freshrss/nikopoulospet/freshrss"
       },
