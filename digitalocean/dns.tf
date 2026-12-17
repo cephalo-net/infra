@@ -68,3 +68,12 @@ resource "digitalocean_record" "wedding_apex" {
   ttl    = 3600
 }
 
+
+# hello.nikopoulos.xyz: the cephalo-hello demo service (nikopoulospet/cephalo-hello) on bigfin.
+resource "digitalocean_record" "nikopoulos_xyz_hello" {
+  domain = digitalocean_domain.nikopoulos_xyz.id
+  type   = "A"
+  name   = "hello"
+  value  = local.edge_ip
+  ttl    = 3600
+}
