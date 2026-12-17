@@ -141,11 +141,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797462560,
-        "narHash": "sha256-Uu+g1O1azo+sZ5vrVjXLUhseGB5WZ0Bfvb9qXG3x9gA=",
+        "lastModified": 1797468734,
+        "narHash": "sha256-b3jzhs7ZxfbCkwrGMWyKv/9xRSJKU4wINKk/lrWgmgU=",
         "ref": "refs/heads/main",
-        "rev": "178e56d416432089fe8eae01d0949a7da6dc4f47",
-        "revCount": 2,
+        "rev": "d1c66ed79fe4cc7b89479cb339d69ff0b6a36918",
+        "revCount": 3,
         "type": "git",
         "url": "ssh://git@github-nikopoulos-xyz/nikopoulospet/nikopoulos.xyz"
       },
