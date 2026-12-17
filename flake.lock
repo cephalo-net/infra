@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "cephalo-hello": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797466933,
+        "narHash": "sha256-zMxrjEH40gFnzDqRy3E7XXo33fQ4zD2J5T6DLYheSOU=",
+        "ref": "refs/heads/main",
+        "rev": "eabc59220cb59453b95f34a3e869f834289c3e25",
+        "revCount": 1,
+        "type": "git",
+        "url": "ssh://git@github-cephalo-hello/nikopoulospet/cephalo-hello"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github-cephalo-hello/nikopoulospet/cephalo-hello"
+      }
+    },
     "deploy-rs": {
       "inputs": {
         "flake-compat": "flake-compat",
@@ -168,6 +188,7 @@
     },
     "root": {
       "inputs": {
+        "cephalo-hello": "cephalo-hello",
         "deploy-rs": "deploy-rs",
         "disko": "disko",
         "freshrss": "freshrss",
