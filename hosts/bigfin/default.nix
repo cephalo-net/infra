@@ -33,8 +33,8 @@
 
   cephalo.edge = {
     enable = true;
-    # The certificates copied from the karin droplet, until DNS points here. Then "acme".
-    certs = "seeded";
+    # Let's Encrypt (HTTP-01). The certificates copied from the karin droplet served the move.
+    certs = "acme";
   };
 
   # The host's own age key, made at install; it never leaves the host (docs/secret-layer.md).

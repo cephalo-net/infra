@@ -45,12 +45,6 @@ resource "digitalocean_firewall" "bigfin" {
     port_range       = "41641"
     source_addresses = ["0.0.0.0/0", "::/0"]
   }
-  # For the install only (nixos-anywhere). NixOS runs no sshd; this rule goes after the install.
-  inbound_rule {
-    protocol         = "tcp"
-    port_range       = "22"
-    source_addresses = ["0.0.0.0/0", "::/0"]
-  }
 
   outbound_rule {
     protocol              = "icmp"
