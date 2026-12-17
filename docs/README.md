@@ -4,7 +4,7 @@
 | --- | --- |
 | [configuration-management.md](configuration-management.md) | Current (v1). How the configuration is changed, tested and deployed |
 | [secret-layer.md](secret-layer.md) | Accepted, not built. Keys and secrets: sops with post-quantum age keys, one key per host, the owner holds the admin key |
-| [service-layer.md](service-layer.md) | Proposed. Hosted services: each service is a flake in its own repository that exports a package and a service definition; this repository places it on a node |
+| [service-layer.md](service-layer.md) | Current (v1). Hosted services: each service is a flake in its own repository that exports a package and a service definition; this repository places it on a node |
 | [operator-layer.md](operator-layer.md) | Current (v1). Tailnet policy and DigitalOcean as code, applied by CI; agents hold read-only credentials |
 | [storage.md](storage.md) | Proposed. nautilus as the storage host: backups (pulled from karin, copied off site), Nix binary cache, bulk data |
 | [authorization.md](authorization.md) | Proposed. Grants for services, credentials for each pipeline step, the identities and what the owner provides |
@@ -81,3 +81,4 @@ Newest last. Each entry: what was decided, and why.
 | 2026-12-17 | The karin droplet, its firewall and the dead blog/social records are removed; a final snapshot (karin-final-20261217) is kept until 2027-01-16 | Its Directus data matched bigfin's exactly and DNS had moved past its TTL. The snapshot is the way back for a month |
 | 2026-12-17 | One admin key, made by the owner, kept in the password manager and on cuttlefish and nautilus (`~peter/.config/sops/age/keys.txt`). The servers decrypt with it; bigfin keeps its own key and never gets the admin key. The interim agent key is removed | Owner's choice: the simplest setup. It replaces "admin key not on cuttlefish": agents there could already read every secret through a merge. The edge stays isolated |
 | 2026-12-17 | `tag:karin-server` and `tag:karin-ci` removed from the tailnet policy, with the karin droplet's device and karin.ink's old CI identity | The droplet is gone (approved by the owner); nothing uses these tags |
+| 2026-12-17 | The service layer builds `kind = "exec"` (a sandboxed systemd service with a `DynamicUser`) and `expose.level = "tailnet"` (`tailscale serve`, plain HTTP on the service's port, `http://<node>.tail94370b.ts.net:<port>/`). First user: the architecture map on cuttlefish | The map is a long-running program that only the owner's devices should see. Tailnet HTTPS certificates are off and WireGuard already encrypts the traffic. The tailnet policy decides who reaches it: the owner's devices reach every node, the edge reaches no server |

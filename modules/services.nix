@@ -4,8 +4,10 @@
 # A service repository exports plain data (`cephalo.services.<name>`) and packages.
 # This module checks the definition against the grant in services.nix, then builds:
 #   static     files served by nginx
+#   exec       a sandboxed systemd service (DynamicUser) on 127.0.0.1:<port>, state in /var/lib/<name>
 #   container  a Podman container on 127.0.0.1:<port>, state in /var/lib/<name>
-# plus nginx virtual hosts (public edge only), secrets through sops, and a health check.
+# plus nginx virtual hosts (public edge only), `tailscale serve` for tailnet exposure, secrets
+# through sops, and a health check.
 {
   config,
   lib,
@@ -80,6 +82,14 @@ let
         owner = null;
       }
       // (def.container or { });
+      exec = {
+        command = "bin/${name}";
+        args = [ ];
+        env = { };
+        secretEnv = { };
+      }
+      // (def.exec or { });
+      memoryMax = def.resources.memoryMax or null;
       static = {
         tryExtensions = [ ];
         cleanUrls = false;
@@ -92,9 +102,22 @@ let
 
   list = attrValues services;
   containers = filter (s: s.kind == "container") list;
+  execs = filter (s: s.kind == "exec") list;
   filter = builtins.filter;
   vhostServices = filter (s: s.expose.domains != [ ]) list;
-  usesSecrets = filter (s: s.container.secretEnv != { }) containers;
+  tailnetServices = filter (s: s.expose.level == "tailnet") list;
+
+  # Secrets reach containers and exec services the same way: an environment file from sops.
+  secretEnvOf =
+    s:
+    if s.kind == "exec" then
+      s.exec.secretEnv
+    else if s.kind == "container" then
+      s.container.secretEnv
+    else
+      { };
+  usesSecrets = filter (s: secretEnvOf s != { }) list;
+  unitOf = s: if s.kind == "exec" then "${s.name}.service" else "podman-${s.name}.service";
 
   validPath = p: builtins.match "^(= |~ |~\\* |\\^~ )?[^;{}\"'\\\\]+$" p != null;
 
@@ -103,7 +126,7 @@ let
     s:
     let
       routeTargets = map (r: r.to) s.expose.routes;
-      secretNames = attrValues s.container.secretEnv;
+      secretNames = attrValues (secretEnvOf s);
       m = msg: "cephalo service ${s.name}: ${msg}";
     in
     [
@@ -114,9 +137,10 @@ let
       {
         assertion = elem s.kind [
           "static"
+          "exec"
           "container"
         ];
-        message = m "kind must be static or container, not ${toString s.kind}";
+        message = m "kind must be static, exec or container, not ${toString s.kind}";
       }
       {
         assertion = rank ? ${s.expose.level} && rank.${s.expose.level} <= rank.${s.grant.expose};
@@ -127,8 +151,8 @@ let
         message = m "public exposure is only possible on the public edge";
       }
       {
-        assertion = s.expose.level != "tailnet";
-        message = m "tailnet exposure is not built yet";
+        assertion = s.expose.level != "tailnet" || (s.kind != "static" && s.port != null);
+        message = m "tailnet exposure needs a port in services.nix (an exec or container service)";
       }
       {
         assertion = all (d: elem d s.grant.domains) s.expose.domains;
@@ -151,6 +175,18 @@ let
       {
         assertion = s.kind != "container" || s.port != null;
         message = m "a container needs a port in services.nix";
+      }
+      {
+        assertion = s.kind != "exec" || s.port != null;
+        message = m "an exec service needs a port in services.nix";
+      }
+      {
+        assertion = s.kind != "exec" || s.pkg != null;
+        message = m "an exec service needs packages.${system}.${s.name}";
+      }
+      {
+        assertion = s.kind != "exec" || builtins.match "[A-Za-z0-9._/-]+" s.exec.command != null;
+        message = m "exec.command must be a path inside the package, such as bin/${s.name}";
       }
       {
         assertion = s.kind != "static" || s.pkg != null;
@@ -301,6 +337,102 @@ let
       ++ mapAttrsToList (path: sub: "${s.pkg}/${sub}:${path}:ro") s.container.files;
   };
 
+  # ---- exec ----
+  execService = s: {
+    description = s.def.description or s.name;
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    startLimitIntervalSec = 300;
+    startLimitBurst = 5;
+    environment = s.exec.env // {
+      PORT = toString s.port;
+      BIND = "127.0.0.1";
+      HOME = "/var/lib/${s.name}";
+    };
+    serviceConfig = {
+      ExecStart = lib.escapeShellArgs ([ "${s.pkg}/${s.exec.command}" ] ++ s.exec.args);
+      EnvironmentFile = optional (s.exec.secretEnv != { }) config.sops.templates."${s.name}.env".path;
+      DynamicUser = true;
+      StateDirectory = s.name;
+      WorkingDirectory = "/var/lib/${s.name}";
+      Restart = "always";
+      RestartSec = "5s";
+      # Sandbox. Outbound network stays open; unix sockets (nix-daemon, tailscaled) are reachable.
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      NoNewPrivileges = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectKernelLogs = true;
+      ProtectControlGroups = true;
+      ProtectClock = true;
+      ProtectHostname = true;
+      RestrictAddressFamilies = [
+        "AF_UNIX"
+        "AF_INET"
+        "AF_INET6"
+      ];
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      CapabilityBoundingSet = "";
+      SystemCallArchitectures = "native";
+      LockPersonality = true;
+    }
+    // optionalAttrs (s.memoryMax != null) { MemoryMax = s.memoryMax; };
+  };
+
+  # ---- tailnet ----
+  # `tailscale serve` on the node's Tailscale IP, plain HTTP on the service's own port: tailscaled
+  # answers that port inside its netstack, so it does not clash with the 127.0.0.1 listener.
+  # HTTPS would need tailnet certificates, which are off.
+  tailnetUrl = s: "http://${host}.${cfg.tailnet.domain}:${toString s.port}/";
+
+  tailnetServe = pkgs.writeShellApplication {
+    name = "cephalo-tailnet-serve";
+    runtimeInputs = [
+      config.services.tailscale.package
+      pkgs.coreutils
+    ];
+    text = ''
+      # Makes `tailscale serve` match the tailnet services that services.nix places on this node.
+      # A marker in the state directory records that this unit owns the serve config, so a node
+      # that never had tailnet services keeps whatever it has.
+      marker=/var/lib/cephalo-tailnet-serve/managed
+      # tailscaled may still be starting.
+      wait_tailscaled() {
+        for _ in $(seq 30); do
+          if tailscale status --json >/dev/null 2>&1; then return 0; fi
+          sleep 2
+        done
+      }
+    ''
+    + (
+      if tailnetServices == [ ] then
+        ''
+          if [[ -e "$marker" ]]; then
+            wait_tailscaled
+            tailscale serve reset
+            rm -f "$marker"
+          fi
+        ''
+      else
+        ''
+          wait_tailscaled
+          tailscale serve reset
+          ${concatStringsSep "\n" (
+            map (
+              s: "tailscale serve --bg --http=${toString s.port} http://127.0.0.1:${toString s.port}"
+            ) tailnetServices
+          )}
+          touch "$marker"
+        ''
+    );
+  };
+
   # ---- health ----
   healthCheck =
     s:
@@ -330,6 +462,12 @@ let
   };
 in
 {
+  options.cephalo.tailnet.domain = mkOption {
+    type = types.str;
+    default = "tail94370b.ts.net";
+    description = "The tailnet's MagicDNS suffix, for the URLs of tailnet services.";
+  };
+
   options.cephalo.edge = {
     enable = mkOption {
       type = types.bool;
@@ -357,6 +495,13 @@ in
       map (s: {
         inherit (s) name kind port;
         domains = s.expose.domains;
+        url =
+          if s.expose.level == "tailnet" then
+            tailnetUrl s
+          else if s.expose.domains != [ ] then
+            "https://${builtins.head s.expose.domains}/"
+          else
+            null;
         health = s.healthPath;
         backup = s.def.state.backup or false;
       }) list
@@ -387,6 +532,28 @@ in
       containers = builtins.listToAttrs (map (s: nameValuePair s.name (container s)) containers);
     };
 
+    systemd.services = builtins.listToAttrs (map (s: nameValuePair s.name (execService s)) execs) // {
+      cephalo-tailnet-serve = {
+        description = "tailscale serve for the tailnet services on this node";
+        wantedBy = [ "multi-user.target" ];
+        after = [
+          "tailscaled.service"
+          "network-online.target"
+        ];
+        wants = [
+          "tailscaled.service"
+          "network-online.target"
+        ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          StateDirectory = "cephalo-tailnet-serve";
+          # The script holds the list of services: a change to the list restarts this unit.
+          ExecStart = lib.getExe tailnetServe;
+        };
+      };
+    };
+
     systemd.tmpfiles.rules =
       concatMap stateRules containers
       # Copied certificates: readable by nginx, which does not run as root.
@@ -403,7 +570,7 @@ in
             sopsFile = ../secrets + "/${host}/${s.name}.yaml";
             key = secret;
           }
-        ) (attrValues s.container.secretEnv)
+        ) (attrValues (secretEnvOf s))
       ) usesSecrets
     );
     sops.templates = builtins.listToAttrs (
@@ -411,11 +578,11 @@ in
         s:
         nameValuePair "${s.name}.env" {
           content = concatStringsSep "\n" (
-            mapAttrsToList (
-              env: secret: "${env}=${config.sops.placeholder."${s.name}/${secret}"}"
-            ) s.container.secretEnv
+            mapAttrsToList (env: secret: "${env}=${config.sops.placeholder."${s.name}/${secret}"}") (
+              secretEnvOf s
+            )
           );
-          restartUnits = [ "podman-${s.name}.service" ];
+          restartUnits = [ (unitOf s) ];
         }
       ) usesSecrets
     );

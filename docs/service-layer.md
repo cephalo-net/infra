@@ -1,6 +1,6 @@
 # Service layer design
 
-Status: current (v1), built 2026-12-16 in `modules/services.nix` and `services.nix`. "Tailnet exposure" is not built yet.
+Status: current (v1), built 2026-12-16 in `modules/services.nix` and `services.nix`; `exec` and tailnet exposure built 2026-12-17.
 
 The service layer defines how a long-running service runs on any node of cephalo net: cuttlefish, nautilus or bigfin. Every service comes in the same way, whether it is a static site, Directus or OpenClaw.
 
@@ -25,7 +25,8 @@ flowchart LR
   cephalo.services.karin-ink = {
     description = "Karin's art gallery";
     kind = "static";               # static | exec | container
-    # exec: command and args; container: image pinned by digest
+    # exec = { command = "bin/<name>"; args = [ ]; env = { }; secretEnv = { }; };
+    # container: image pinned by digest
     port = null;                    # for exec and container: 127.0.0.1 only
     health = { type = "http"; path = "/"; };
     expose = {
@@ -55,7 +56,7 @@ The flake gives data, never a NixOS module. The service layer reads the definiti
 | --- | --- |
 | `kind` | `static`: files served by nginx (public) or a small static server (tailnet). `exec`: a systemd unit. `container`: a Podman unit, allowed only for images without a Nix package |
 | Every service | Its own user, `StateDirectory`, `Restart=always` with start limits, the sandbox defaults (`ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`), resource limits |
-| `expose.level = "tailnet"` | `tailscale serve` to the service on 127.0.0.1 |
+| `expose.level = "tailnet"` | `tailscale serve` on the node's Tailscale IP to the service on 127.0.0.1 (exec and container only) |
 | `expose.level = "public"` | An nginx virtual host with ACME, the routes and the upload limit. Allowed only on a node with the public-edge role (bigfin). DNS records are OpenTofu code in `digitalocean/` |
 | `health` | An entry in `/etc/cephalo/services.json`. `health.sh` checks every entry during the trial |
 | `secrets` | `LoadCredential` from sops, read by the service from `$CREDENTIALS_DIRECTORY` |
@@ -72,12 +73,14 @@ Data that a service writes (a database, uploads) is state on its node, backed up
 
 ### As built
 
-- **Kinds:** `static` (nginx serves the package) and `container` (Podman, image pinned by digest, state in `/var/lib/<name>`, files from the package mounted read-only). `exec` and `tailnet` exposure are not built: `check` refuses them.
+- **Kinds:** `static` (nginx serves the package), `exec` and `container` (Podman, image pinned by digest, state in `/var/lib/<name>`, files from the package mounted read-only).
+- **exec:** a systemd service `<name>.service` that runs `exec.command` (a path in `packages.<system>.<name>`, default `bin/<name>`) with `exec.args`. It gets `PORT` (its port from `services.nix`), `BIND=127.0.0.1`, `HOME=/var/lib/<name>` and `exec.env`; `exec.secretEnv` maps variables to granted secrets, as for containers. It runs as a `DynamicUser` with `StateDirectory=<name>`, `Restart=always` (5 s, at most 5 starts in 5 minutes), `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`, no capabilities, and `MemoryMax` from `resources.memoryMax`. Outbound network and local sockets (nix-daemon, tailscaled) stay open. The package brings its own `PATH`: the unit's is minimal.
+- **Tailnet exposure:** `expose.level = "tailnet"` needs a grant of `tailnet` or `public` and a port, so only exec and container services. On any node, the `cephalo-tailnet-serve` unit runs `tailscale serve --http=<port> http://127.0.0.1:<port>` for each, after `tailscale serve reset`. The URL is `http://<node>.tail94370b.ts.net:<port>/` (option `cephalo.tailnet.domain`), also listed as `url` in `/etc/cephalo/services.json`. tailscaled answers that port on the Tailscale IP inside its own network stack, so it does not clash with the 127.0.0.1 listener. Plain HTTP: tailnet HTTPS certificates are off, and WireGuard already encrypts the traffic. Who reaches it is the tailnet policy: the owner's devices reach every node; the edge reaches no server. The unit leaves `tailscale serve` alone on a node where it never set it up.
 - **Private service repositories** are read with one read-only deploy key each. `flake.nix` names them through SSH aliases (`git+ssh://git@github-<name>/...`); CI loads the keys from the `SERVICE_KEYS` secret (one JSON object: alias to key) with `scripts/service-keys.sh`, so a new service repository changes the secret, not the workflows, cuttlefish keeps them in `~/.ssh/cephalo-deploy`.
 - **Version bumps** come from the `cephalo-bump` timer on cuttlefish (`scripts/bump.sh`), every 5 minutes, not from the service repositories: a push dispatch would need write access to this repository.
 - **TLS** on the edge: `cephalo.edge.certs = "seeded"` uses certificates copied into `/var/lib/cephalo-certs` (for a move, until DNS points to the new host); `"acme"` uses Let's Encrypt with HTTP-01.
 - **Health:** every node has `cephalo-health`, which checks each of its services; `scripts/health.sh` runs it in each trial.
-- **Services today:** karin-ink, karin-ink-directus, wedding, nikopoulos-xyz and freshrss, all on bigfin.
+- **Services today:** karin-ink, karin-ink-directus, wedding, nikopoulos-xyz, freshrss and cephalo-hello, all on bigfin.
 ## Service requirements
 
 A deploy can restart any service at any time. Each service must survive this without loss.
