@@ -121,11 +121,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797462558,
-        "narHash": "sha256-f6+lLc3rZ5FAJ+t+E+x8DeLQ+0dQULJJExZiPM0pMLc=",
+        "lastModified": 1797468731,
+        "narHash": "sha256-xrPk+uC60X+gAMlPjPtFEBdAy3x+ALBtEzWsE6dFCcg=",
         "ref": "refs/heads/main",
-        "rev": "4aa6f441c0d8dc112ff55583df70799fd2aadca4",
-        "revCount": 17,
+        "rev": "36d9eb2624e0e8d0f75a7907130651a01eff578e",
+        "revCount": 18,
         "type": "git",
         "url": "ssh://git@github-karin-ink/nikopoulospet/karin.ink"
       },
