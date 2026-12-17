@@ -261,11 +261,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797462559,
-        "narHash": "sha256-hrJtp9Fp3ki5qjT8H7asi66/dQw7jAbHtTRVsc8c7/s=",
+        "lastModified": 1797468732,
+        "narHash": "sha256-+3Xm/h7DY0wQKrIb6WSsA9WnvbOUPFSxQukcF/afLuM=",
         "ref": "refs/heads/main",
-        "rev": "d12cd98e52b774daa23ac87bcd37fbe467da3804",
-        "revCount": 25,
+        "rev": "d2f59916fd5397ef327fce48c6aca2436841bf6a",
+        "revCount": 26,
         "type": "git",
         "url": "ssh://git@github-wedding/nikopoulospet/wedding"
       },
