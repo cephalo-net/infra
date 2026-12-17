@@ -9,7 +9,7 @@ Secrets are encrypted with sops and kept in this repository. Each host has its o
 | # | Question | Decision |
 | --- | --- | --- |
 | 1 | Is it acceptable to keep encrypted secrets in a public repository? | Yes, with post-quantum keys and the rotation rules below (owner, 2026-12-16) |
-| 2 | Where does the admin key live? | Private key in the owner's password manager and on the owner's own machine. Not on cuttlefish, where agents run. The owner gives only the public key |
+| 2 | Where does the admin key live? | In the owner's password manager and on cuttlefish and nautilus (`~peter/.config/sops/age/keys.txt`), where the servers decrypt with it and agents use it. Not on bigfin (owner, 2026-12-17; replaces "not on cuttlefish") |
 | 3 | What is the first use? | The secrets of bigfin, the new public edge host: Directus `KEY`, `SECRET` and admin password, and the Resend SMTP key. They are needed for the move from the karin.ink droplet. The long-lived Claude token waits until a job needs it |
 
 ## Requirements
@@ -47,7 +47,7 @@ The last row is the limit of this design. A merged change runs as root, so it ca
 | One-time install key | Tailscale auth key | Made at install, used once | None |
 | Operator credential | Tailscale admin credentials, the admin age key | Password manager | Password manager |
 | CI operator credential | DigitalOcean tokens and Spaces keys, `SERVICE_READ_TOKEN` ([authorization.md](authorization.md)) | GitHub environment or repository secrets, scoped to what the pipeline does | None. Make a new one |
-| Agent read-only credential | Claude's read-only Tailscale client and DigitalOcean token | `secrets/cuttlefish/`, delivered with `owner = "peter"` and mode 0400: the exception to the `LoadCredential` rule, because Claude runs in `peter`'s session and these can only read | Git |
+| Agent read-only credential | Claude's read-only Tailscale client and DigitalOcean token | `~/.config/cephalo/` on cuttlefish (mode 600) | None. Make a new one |
 
 A login that renews or rewrites itself is state and cannot be a deployed secret: the host would change its copy, and the next deploy would put the old one back.
 
