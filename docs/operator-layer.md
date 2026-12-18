@@ -46,10 +46,12 @@ flowchart TB
 
 | Part | Value |
 | --- | --- |
-| Source of truth | `tailscale/policy.hujson`, with `tests` and `sshTests` |
+| Source of truth | `tailscale/policy.hujson`, with `tests` and `sshTests`. The Tailscale Services (`svc:<name>`) come from the tailnet services in `services.nix` |
 | Tool | `tailscale/gitops-acl-action` (pinned version) |
 | Pull request | `test`: Tailscale validates the file and runs its tests. Environment `tailnet-policy-test` (any branch). Federated identity with scope `policy_file:read` |
+| Pull request, Services | `check` (`scripts/tailnet-services.sh check`, no credentials): each tailnet service in `services.nix` has its `autoApprovers` entry and a grant in the policy |
 | After the merge | `apply`. Environment `tailnet-policy` (main only). Federated identity with scope `policy_file` |
+| After the merge, Services | `services` (`scripts/tailnet-services.sh apply`): creates or updates the definition of each Service (port `tcp:80`). Same environment and identity, which also needs scope `services`; runs when `TAILNET_SERVICES_ENABLED` is `true`. A Service that `services.nix` no longer names is listed in the log, not deleted |
 | Credentials in GitHub | None. GitHub's OIDC token is exchanged for a Tailscale token, as in deploys. The identities trust only their own environment |
 | By hand | Run the workflow (`gh workflow run tailnet-policy`) to undo an edit made in the console |
 

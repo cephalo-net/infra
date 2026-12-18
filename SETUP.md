@@ -153,6 +153,11 @@ identities together: deploys fail between the two steps.
    | policy apply | `policy_file` | `repo:cephalo-net@366714953/infra@1489063321:environment:tailnet-policy` |
 
    If the test job gets "forbidden", give the test identity `policy_file` too.
+
+   **Tailscale Services** (2026-12-18): give the policy apply identity the scope `services` as
+   well (Settings > Trust credentials, edit the identity). Then set the repository variable
+   `TAILNET_SERVICES_ENABLED=true` and run `gh workflow run tailnet-policy`: the `services` job
+   creates the Service definitions (`scripts/tailnet-services.sh`).
 3. **Tailscale: agent's read-only client.** An OAuth client with `devices:core:read` and
    `policy_file:read`. On cuttlefish, as peter:
    `install -m 600 /dev/stdin ~/.config/cephalo/tailscale <<< "<client id>:<secret>"`.

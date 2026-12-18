@@ -7,6 +7,9 @@
 #   port      127.0.0.1 port on that node (containers)
 #   grant     the most the definition may ask for; `check` fails on anything more
 #   autoMerge false: version bumps of this service wait for the owner
+#   tailnetName  for tailnet services: the Tailscale Service svc:<tailnetName>, reached at
+#             http://<tailnetName>.<tailnet>.ts.net/ (default: the service name). Needs its entry in
+#             tailscale/policy.hujson (scripts/tailnet-services.sh check)
 { inputs }:
 {
   karin-ink = {
@@ -82,6 +85,7 @@
     node = "cuttlefish";
     port = 8070;
     grant.expose = "tailnet";
+    tailnetName = "map"; # http://map.tail94370b.ts.net/
     autoMerge = true;
   };
 }
