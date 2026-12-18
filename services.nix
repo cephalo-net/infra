@@ -75,4 +75,13 @@
     };
     autoMerge = true;
   };
+
+  # The architecture map of cephalo net and the change log of this repository, for the tailnet only.
+  cephalo-map = {
+    source = inputs.cephalo-map;
+    node = "cuttlefish";
+    port = 8070;
+    grant.expose = "tailnet";
+    autoMerge = true;
+  };
 }

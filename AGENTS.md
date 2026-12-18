@@ -45,6 +45,10 @@ changing the pipeline.
 - `docs/`: design docs and decision log
 - `SETUP.md`: manual setup and install steps
 
+## Architecture map
+
+<http://cuttlefish.tail94370b.ts.net:8070/> (tailnet only): the current topology, tailnet access and a change log of this repository's architecture; `/model.json` and `/changelog.json` for scripts. Service `cephalo-map` (docs/service-layer.md).
+
 ## Logs and status on cuttlefish
 
 - `journalctl -u <unit>` (peter is in systemd-journal)
