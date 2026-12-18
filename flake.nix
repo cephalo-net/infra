@@ -43,6 +43,10 @@
       url = "git+ssh://git@github-cephalo-hello/nikopoulospet/cephalo-hello";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    cephalo-map = {
+      url = "git+ssh://git@github-cephalo-map/nikopoulospet/cephalo-map";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     {
