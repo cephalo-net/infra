@@ -33,11 +33,11 @@
         "rev": "4f12441046bcb029bd5075f67feff553de6e1041",
         "revCount": 2,
         "type": "git",
-        "url": "ssh://git@github-cephalo-map/nikopoulospet/cephalo-map"
+        "url": "ssh://git@github-cephalo-map/cephalo-net/cephalo-map"
       },
       "original": {
         "type": "git",
-        "url": "ssh://git@github-cephalo-map/nikopoulospet/cephalo-map"
+        "url": "ssh://git@github-cephalo-map/cephalo-net/cephalo-map"
       }
     },
     "deploy-rs": {

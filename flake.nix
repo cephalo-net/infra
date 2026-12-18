@@ -44,7 +44,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     cephalo-map = {
-      url = "git+ssh://git@github-cephalo-map/nikopoulospet/cephalo-map";
+      url = "git+ssh://git@github-cephalo-map/cephalo-net/cephalo-map";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
