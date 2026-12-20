@@ -11,3 +11,6 @@ creation_rules:
     age: [*admin, *bigfin]
   - path_regex: ^secrets/servers/
     age: [*admin]
+  # nautilus decrypts with the admin key (modules/server.nix).
+  - path_regex: ^secrets/nautilus/
+    age: [*admin]

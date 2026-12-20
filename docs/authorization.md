@@ -68,5 +68,5 @@ Each goes directly into GitHub settings or a file on cuttlefish, never into a ch
 | Tailscale one-time key | Pre-approved, tag of the new node | On the new node, at install |
 | DigitalOcean tokens (2) | `cephalo-read`: read. `cephalo-admin`: full access | read: `infra-plan` and `~/.config/cephalo/digitalocean`. admin: `infra`, `infra-destroy` |
 | Spaces keys (2) | State bucket only: read, read-write | `infra-plan`; `infra` and `infra-destroy` |
-| Service deploy keys | Read-only deploy key per service repository, made by Claude (no owner action) | `SERVICE_KEYS` repository secret; `~/.ssh/cephalo-deploy` on cuttlefish |
+| Service deploy keys | Read-only deploy key per service repository, made by Claude (no owner action) | `SERVICE_KEYS` repository secret; `~/.ssh/cephalo-deploy` on cuttlefish and on nautilus (the CI set, rotated 2026-12-20; the older keys on cuttlefish stay valid) |
 | sops admin key | Post-quantum age key | Private part in the owner's password manager; public part in `.sops.yaml` |
