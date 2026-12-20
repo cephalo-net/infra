@@ -28,27 +28,15 @@
 			"ip":  ["*"],
 		},
 
-		// Tailscale Services: the hosted services exposed on the tailnet (services.nix, tailnetName),
-		// at http://<name>.tail94370b.ts.net/. Your devices reach them; the edge and CI do not.
-		{"src": ["autogroup:member"], "dst": ["svc:map"], "ip": ["tcp:80"]},
-		// The OpenRouter proxy spends from one shared key: your devices and the servers (their agents), never
-		// the edge or CI.
-		{"src": ["autogroup:member", "tag:server"], "dst": ["svc:openrouter"], "ip": ["tcp:80"]},
+		// The tailnet services (services.nix) run on the servers, on their own ports: the two grants above
+		// already let your devices and the servers reach them (the OpenRouter proxy on nautilus:8090
+		// included); the edge and CI do not (tests below).
 
 		// infra CI reaches only SSH: tag:ci on the servers, tag:ci-edge on the edge.
 		{"src": ["tag:ci"], "dst": ["tag:server"], "ip": ["tcp:22"]},
 		{"src": ["tag:ci-edge"], "dst": ["tag:edge"], "ip": ["tcp:22"]},
 
 	],
-
-	// The servers may host the tailnet Services without a manual approval. One entry per Service:
-	// scripts/tailnet-services.sh check fails on a tailnet service in services.nix without one.
-	"autoApprovers": {
-		"services": {
-			"svc:map": ["tag:server"],
-			"svc:openrouter": ["tag:server"],
-		},
-	},
 
 	"ssh": [
 		// Your own untagged devices.
@@ -106,25 +94,25 @@
 		{
 			"src":    "tag:ci",
 			"accept": ["tag:server:22"],
-			"deny":   ["tag:server:443", "tag:server:11434", "tag:edge:22", "svc:openrouter:80"],
+			"deny":   ["tag:server:443", "tag:server:11434", "tag:edge:22", "tag:server:8090"],
 		},
 		{
 			"src":    "tag:ci-edge",
 			"accept": ["tag:edge:22"],
-			"deny":   ["tag:edge:443", "tag:server:22", "svc:openrouter:80"],
+			"deny":   ["tag:edge:443", "tag:server:22", "tag:server:8090"],
 		},
 		{
 			"src":    "tag:server",
-			"accept": ["tag:edge:22", "tag:edge:443", "svc:openrouter:80"],
+			"accept": ["tag:edge:22", "tag:edge:443", "tag:server:8090"],
 		},
 		{
 			// The public edge reaches no server and no tailnet Service.
 			"src":  "tag:edge",
-			"deny": ["tag:server:22", "tag:server:443", "tag:server:11434", "svc:map:80", "svc:openrouter:80"],
+			"deny": ["tag:server:22", "tag:server:443", "tag:server:11434", "tag:server:8070", "tag:server:8090"],
 		},
 		{
 			"src":    "nikopoulospet@github",
-			"accept": ["tag:server:22", "tag:edge:22", "tag:edge:443", "svc:map:80", "svc:openrouter:80"],
+			"accept": ["tag:server:22", "tag:edge:22", "tag:edge:443", "tag:server:8070", "tag:server:8090"],
 		},
 	],
 	"sshTests": [

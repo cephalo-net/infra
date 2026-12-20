@@ -38,7 +38,7 @@ changing the pipeline.
 - `digitalocean/`: DigitalOcean resources in OpenTofu, applied by the `digitalocean` workflow
 - `scripts/tofu-plan.sh`, `scripts/do-import.sh`: OpenTofu plan and apply for CI; import of existing resources
 - `scripts/changed-hosts.sh`, `scripts/service-keys.sh`, `scripts/bump.sh`: which nodes a commit changes; read access to the service repositories; version bumps of the services
-- `scripts/tailnet-services.sh`: the Tailscale Services of the tailnet services (policy check, definitions)
+- `scripts/tailnet-dns.sh`: the DNS names of the tailnet services (`<dnsName>.cephalo.nikopoulos.xyz`), checked against `services.nix`
 - `tests/lockout.nix`: VM test run by `check`
 - `.github/workflows/`: ci (check, trial), deploy, health, tailnet-policy, digitalocean
 - `.agents/skills/open-pr/`: open a pull request with auto-merge on. Skills live in
@@ -48,7 +48,7 @@ changing the pipeline.
 
 ## Architecture map
 
-<http://cuttlefish.tail94370b.ts.net:8070/> (tailnet only): the current topology, tailnet access and a change log of this repository's architecture; `/model.json` and `/changelog.json` for scripts. Service `cephalo-map` (docs/service-layer.md).
+<http://map.cephalo.nikopoulos.xyz:8070/> (also <http://cuttlefish.tail94370b.ts.net:8070/>) (tailnet only): the current topology, tailnet access and a change log of this repository's architecture; `/model.json` and `/changelog.json` for scripts. Service `cephalo-map` (docs/service-layer.md).
 
 ## Logs and status on cuttlefish
 

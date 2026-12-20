@@ -7,9 +7,9 @@
 #   port      127.0.0.1 port on that node (containers)
 #   grant     the most the definition may ask for; `check` fails on anything more
 #   autoMerge false: version bumps of this service wait for the owner
-#   tailnetName  for tailnet services: the Tailscale Service svc:<tailnetName>, reached at
-#             http://<tailnetName>.<tailnet>.ts.net/ (default: the service name). Needs its entry in
-#             tailscale/policy.hujson (scripts/tailnet-services.sh check)
+#   dnsName   for tailnet services: reached at http://<dnsName>.cephalo.nikopoulos.xyz:<port>/ (default:
+#             the service name), an A record to the node's Tailscale IP. Its entry in
+#             digitalocean/services.auto.tfvars.json is checked by scripts/tailnet-dns.sh
 { inputs }:
 {
   karin-ink = {
@@ -85,7 +85,7 @@
     node = "cuttlefish";
     port = 8070;
     grant.expose = "tailnet";
-    tailnetName = "map"; # http://map.tail94370b.ts.net/
+    dnsName = "map"; # http://map.cephalo.nikopoulos.xyz:8070/
     autoMerge = true;
   };
 
@@ -99,7 +99,7 @@
       expose = "tailnet";
       secrets = [ "api-key" ];
     };
-    tailnetName = "openrouter"; # http://openrouter.tail94370b.ts.net/api/v1
+    dnsName = "openrouter"; # http://openrouter.cephalo.nikopoulos.xyz:8090/api/v1
     autoMerge = true;
   };
 }

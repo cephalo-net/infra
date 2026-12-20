@@ -154,10 +154,9 @@ identities together: deploys fail between the two steps.
 
    If the test job gets "forbidden", give the test identity `policy_file` too.
 
-   **Tailscale Services** (2026-12-18): give the policy apply identity the scope `services` as
-   well (Settings > Trust credentials, edit the identity). Then set the repository variable
-   `TAILNET_SERVICES_ENABLED=true` and run `gh workflow run tailnet-policy`: the `services` job
-   creates the Service definitions (`scripts/tailnet-services.sh`).
+   **Tailscale Services** (2026-12-18, removed 2026-12-20): the policy apply identity was given the
+   scope `services` for them. Tailnet services now use DNS records (docs/service-layer.md), so the
+   scope can be removed again, and the Services `svc:map` and `svc:openrouter` deleted in the console.
 3. **Tailscale: agent's read-only client.** An OAuth client with `devices:core:read` and
    `policy_file:read`. On cuttlefish, as peter:
    `install -m 600 /dev/stdin ~/.config/cephalo/tailscale <<< "<client id>:<secret>"`.

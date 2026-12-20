@@ -15,9 +15,6 @@
 
   cephalo.gpu.generation = "pascal";
 
-  # Hosts svc:openrouter. Temporary per-node switch: modules/services.nix.
-  cephalo.tailnet.hostServices = true;
-
   # Shown at login. Proves a change reached the machine through the pipeline.
   users.motd = "nautilus: cephalo-net storage host. Configured by github.com/cephalo-net/infra, deployed through the merge queue.";
 
