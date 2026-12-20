@@ -48,7 +48,7 @@ changing the pipeline.
 
 ## Architecture map
 
-<http://map.cephalo.nikopoulos.xyz:8070/> (also <http://cuttlefish.tail94370b.ts.net:8070/>) (tailnet only): the current topology, tailnet access and a change log of this repository's architecture; `/model.json` and `/changelog.json` for scripts. Service `cephalo-map` (docs/service-layer.md).
+<http://map.cephalo.nikopoulos.xyz:8070/> (also <http://nautilus.tail94370b.ts.net:8070/>) (tailnet only): the current topology, tailnet access and a change log of this repository's architecture; `/model.json` and `/changelog.json` for scripts. Service `cephalo-map` (docs/service-layer.md).
 
 ## Logs and status on cuttlefish
 
