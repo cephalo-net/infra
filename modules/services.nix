@@ -56,7 +56,6 @@ let
     {
       inherit name def;
       inherit (s) node;
-      tailnetName = s.tailnetName or name;
       port = s.port or null;
       grant = {
         expose = "none";
@@ -387,21 +386,12 @@ let
   };
 
   # ---- tailnet ----
-  # Two ways in, both plain HTTP to the service on 127.0.0.1:
-  #   the Tailscale Service svc:<tailnetName>, port 80: http://<tailnetName>.<tailnet>.ts.net/, the
-  #     address clients use. It does not change when the service moves to another node. CI defines
-  #     the Service after a merge (scripts/tailnet-services.sh); the policy auto-approves servers.
-  #   the node itself, on the service's own port: http://<node>.<tailnet>.ts.net:<port>/. tailscaled
-  #     answers that port inside its netstack, so it does not clash with the 127.0.0.1 listener.
+  # `tailscale serve` on the node's Tailscale IP, plain HTTP on the service's own port: tailscaled
+  # answers that port inside its netstack, so it does not clash with the 127.0.0.1 listener.
   # HTTPS would need tailnet certificates, which are off; WireGuard already encrypts the traffic.
-  # The URL clients use: the Service where this node hosts it (cephalo.tailnet.hostServices), else
-  # the node address.
-  tailnetUrl =
-    s:
-    if cfg.tailnet.hostServices then
-      "http://${s.tailnetName}.${cfg.tailnet.domain}/"
-    else
-      "http://${host}.${cfg.tailnet.domain}:${toString s.port}/";
+  # Clients use the DNS name <dnsName>.cephalo.nikopoulos.xyz:<port> (services.nix), an A record to the
+  # node's Tailscale IP made in digitalocean/ (scripts/tailnet-dns.sh), so a move changes no client.
+  tailnetUrl = s: "http://${host}.${cfg.tailnet.domain}:${toString s.port}/";
 
   tailnetServe = pkgs.writeShellApplication {
     name = "cephalo-tailnet-serve";
@@ -439,15 +429,6 @@ let
             map (
               s: "tailscale serve --bg --http=${toString s.port} http://127.0.0.1:${toString s.port}"
             ) tailnetServices
-            # The Services. Not fatal: in a trial the Service may not be defined yet (CI defines it
-            # after the merge). The node address above still works; the next deploy retries.
-            ++ optionals cfg.tailnet.hostServices (
-              map (
-                s:
-                "tailscale serve --bg --service=svc:${s.tailnetName} --http=80 http://127.0.0.1:${toString s.port}"
-                + " || echo 'warning: svc:${s.tailnetName} is not hosted yet' >&2"
-              ) tailnetServices
-            )
           )}
           touch "$marker"
         ''
@@ -487,15 +468,6 @@ in
     type = types.str;
     default = "tail94370b.ts.net";
     description = "The tailnet's MagicDNS suffix, for the URLs of tailnet services.";
-  };
-
-  # Temporary: on for nautilus only, so this change could merge while cuttlefish was offline (the
-  # trial must reach every node it changes). Turn it on everywhere, then remove it, once
-  # cuttlefish is back; that also hosts svc:map.
-  options.cephalo.tailnet.hostServices = mkOption {
-    type = types.bool;
-    default = false;
-    description = "Host each tailnet service on this node as its Tailscale Service svc:<tailnetName> (port 80).";
   };
 
   options.cephalo.edge = {
