@@ -82,7 +82,7 @@
   # The architecture map of cephalo net and the change log of this repository, for the tailnet only.
   cephalo-map = {
     source = inputs.cephalo-map;
-    node = "cuttlefish";
+    node = "nautilus"; # moved from cuttlefish (offline since 2026-12-18)
     port = 8070;
     grant.expose = "tailnet";
     dnsName = "map"; # http://map.cephalo.nikopoulos.xyz:8070/

@@ -80,11 +80,11 @@ Data that a service writes (a database, uploads) is state on its node, backed up
 - **Version bumps** come from the `cephalo-bump` timer on cuttlefish (`scripts/bump.sh`), every 5 minutes, not from the service repositories: a push dispatch would need write access to this repository.
 - **TLS** on the edge: `cephalo.edge.certs = "seeded"` uses certificates copied into `/var/lib/cephalo-certs` (for a move, until DNS points to the new host); `"acme"` uses Let's Encrypt with HTTP-01.
 - **Health:** every node has `cephalo-health`, which checks each of its services; `scripts/health.sh` runs it in each trial.
-- **Services today:** karin-ink, karin-ink-directus, wedding, nikopoulos-xyz, freshrss and cephalo-hello, all on bigfin; cephalo-map on cuttlefish and openrouter-proxy on nautilus (tailnet only).
+- **Services today:** karin-ink, karin-ink-directus, wedding, nikopoulos-xyz, freshrss and cephalo-hello, all on bigfin; cephalo-map and openrouter-proxy on nautilus (tailnet only).
 
 ### The architecture map
 
-`cephalo-map` (`nikopoulospet/cephalo-map`, exec, tailnet) draws how every node, service, domain, CI pipeline and tailnet rule connects, and keeps a change log of the architecture built from the git history of this repository: <http://map.cephalo.nikopoulos.xyz:8070/>. It reads this public repository over https, so it needs no credentials. The diagram comes from parsing the files at each commit. A local model in Ollama on cuttlefish (`qwen3.5:9b`, pulled through `services.ollama.loadModels`) annotates it in batches, at most every two hours: a summary of each commit, a note per component and connections that the docs describe. Each annotation is checked against the parsed facts and the files before it is shown.
+`cephalo-map` (`nikopoulospet/cephalo-map`, exec, tailnet) draws how every node, service, domain, CI pipeline and tailnet rule connects, and keeps a change log of the architecture built from the git history of this repository: <http://map.cephalo.nikopoulos.xyz:8070/>. It reads this public repository over https, so it needs no credentials. The diagram comes from parsing the files at each commit. It runs on nautilus. Its cartographer annotates the map in batches, at most every two hours (a summary of each commit, a note per component and connections that the docs describe), with a model reached through the shared OpenRouter proxy (`LLM_BASE_URL`, `LLM_MODEL` in the service definition). Each annotation is checked against the parsed facts and the files before it is shown.
 ## Service requirements
 
 A deploy can restart any service at any time. Each service must survive this without loss.
