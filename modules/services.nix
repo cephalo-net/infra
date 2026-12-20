@@ -394,8 +394,14 @@ let
   #   the node itself, on the service's own port: http://<node>.<tailnet>.ts.net:<port>/. tailscaled
   #     answers that port inside its netstack, so it does not clash with the 127.0.0.1 listener.
   # HTTPS would need tailnet certificates, which are off; WireGuard already encrypts the traffic.
-  tailnetUrl = s: "http://${s.tailnetName}.${cfg.tailnet.domain}/";
-  nodeUrl = s: "http://${host}.${cfg.tailnet.domain}:${toString s.port}/";
+  # The URL clients use: the Service where this node hosts it (cephalo.tailnet.hostServices), else
+  # the node address.
+  tailnetUrl =
+    s:
+    if cfg.tailnet.hostServices then
+      "http://${s.tailnetName}.${cfg.tailnet.domain}/"
+    else
+      "http://${host}.${cfg.tailnet.domain}:${toString s.port}/";
 
   tailnetServe = pkgs.writeShellApplication {
     name = "cephalo-tailnet-serve";
@@ -433,15 +439,15 @@ let
             map (
               s: "tailscale serve --bg --http=${toString s.port} http://127.0.0.1:${toString s.port}"
             ) tailnetServices
-          )}
-          # The Services. Not fatal: in a trial the Service may not be defined yet (CI defines it
-          # after the merge). The node address above still works; the next deploy retries.
-          ${concatStringsSep "\n" (
-            map (
-              s:
-              "tailscale serve --bg --service=svc:${s.tailnetName} --http=80 http://127.0.0.1:${toString s.port}"
-              + " || echo 'warning: svc:${s.tailnetName} is not hosted yet' >&2"
-            ) tailnetServices
+            # The Services. Not fatal: in a trial the Service may not be defined yet (CI defines it
+            # after the merge). The node address above still works; the next deploy retries.
+            ++ optionals cfg.tailnet.hostServices (
+              map (
+                s:
+                "tailscale serve --bg --service=svc:${s.tailnetName} --http=80 http://127.0.0.1:${toString s.port}"
+                + " || echo 'warning: svc:${s.tailnetName} is not hosted yet' >&2"
+              ) tailnetServices
+            )
           )}
           touch "$marker"
         ''
@@ -483,6 +489,15 @@ in
     description = "The tailnet's MagicDNS suffix, for the URLs of tailnet services.";
   };
 
+  # Temporary: on for nautilus only, so this change could merge while cuttlefish was offline (the
+  # trial must reach every node it changes). Turn it on everywhere, then remove it, once
+  # cuttlefish is back; that also hosts svc:map.
+  options.cephalo.tailnet.hostServices = mkOption {
+    type = types.bool;
+    default = false;
+    description = "Host each tailnet service on this node as its Tailscale Service svc:<tailnetName> (port 80).";
+  };
+
   options.cephalo.edge = {
     enable = mkOption {
       type = types.bool;
@@ -517,7 +532,6 @@ in
             "https://${builtins.head s.expose.domains}/"
           else
             null;
-        nodeUrl = if s.expose.level == "tailnet" then nodeUrl s else null;
         health = s.healthPath;
         backup = s.def.state.backup or false;
       }) list
