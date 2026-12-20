@@ -56,6 +56,7 @@ let
     {
       inherit name def;
       inherit (s) node;
+      tailnetName = s.tailnetName or name;
       port = s.port or null;
       grant = {
         expose = "none";
@@ -386,10 +387,15 @@ let
   };
 
   # ---- tailnet ----
-  # `tailscale serve` on the node's Tailscale IP, plain HTTP on the service's own port: tailscaled
-  # answers that port inside its netstack, so it does not clash with the 127.0.0.1 listener.
-  # HTTPS would need tailnet certificates, which are off.
-  tailnetUrl = s: "http://${host}.${cfg.tailnet.domain}:${toString s.port}/";
+  # Two ways in, both plain HTTP to the service on 127.0.0.1:
+  #   the Tailscale Service svc:<tailnetName>, port 80: http://<tailnetName>.<tailnet>.ts.net/, the
+  #     address clients use. It does not change when the service moves to another node. CI defines
+  #     the Service after a merge (scripts/tailnet-services.sh); the policy auto-approves servers.
+  #   the node itself, on the service's own port: http://<node>.<tailnet>.ts.net:<port>/. tailscaled
+  #     answers that port inside its netstack, so it does not clash with the 127.0.0.1 listener.
+  # HTTPS would need tailnet certificates, which are off; WireGuard already encrypts the traffic.
+  tailnetUrl = s: "http://${s.tailnetName}.${cfg.tailnet.domain}/";
+  nodeUrl = s: "http://${host}.${cfg.tailnet.domain}:${toString s.port}/";
 
   tailnetServe = pkgs.writeShellApplication {
     name = "cephalo-tailnet-serve";
@@ -426,6 +432,15 @@ let
           ${concatStringsSep "\n" (
             map (
               s: "tailscale serve --bg --http=${toString s.port} http://127.0.0.1:${toString s.port}"
+            ) tailnetServices
+          )}
+          # The Services. Not fatal: in a trial the Service may not be defined yet (CI defines it
+          # after the merge). The node address above still works; the next deploy retries.
+          ${concatStringsSep "\n" (
+            map (
+              s:
+              "tailscale serve --bg --service=svc:${s.tailnetName} --http=80 http://127.0.0.1:${toString s.port}"
+              + " || echo 'warning: svc:${s.tailnetName} is not hosted yet' >&2"
             ) tailnetServices
           )}
           touch "$marker"
@@ -502,6 +517,7 @@ in
             "https://${builtins.head s.expose.domains}/"
           else
             null;
+        nodeUrl = if s.expose.level == "tailnet" then nodeUrl s else null;
         health = s.healthPath;
         backup = s.def.state.backup or false;
       }) list

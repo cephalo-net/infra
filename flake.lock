@@ -206,6 +206,26 @@
         "type": "github"
       }
     },
+    "openrouter-proxy": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797739735,
+        "narHash": "sha256-8ngpvtLwn08JimuJGOex8G9dnwoZDA7+XtKV6QSq4R4=",
+        "ref": "refs/heads/main",
+        "rev": "35fd66882463444f2b34a8353aa8996e02fced16",
+        "revCount": 1,
+        "type": "git",
+        "url": "ssh://git@github-openrouter-proxy/nikopoulospet/openrouter-proxy"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github-openrouter-proxy/nikopoulospet/openrouter-proxy"
+      }
+    },
     "root": {
       "inputs": {
         "cephalo-hello": "cephalo-hello",
@@ -218,6 +238,7 @@
         "nikopoulos-xyz": "nikopoulos-xyz",
         "nixpkgs": "nixpkgs",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "openrouter-proxy": "openrouter-proxy",
         "sops-nix": "sops-nix",
         "wedding": "wedding"
       }

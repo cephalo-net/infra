@@ -47,6 +47,10 @@
       url = "git+ssh://git@github-cephalo-map/nikopoulospet/cephalo-map";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    openrouter-proxy = {
+      url = "git+ssh://git@github-openrouter-proxy/nikopoulospet/openrouter-proxy";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     {

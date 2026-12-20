@@ -88,4 +88,18 @@
     tailnetName = "map"; # http://map.tail94370b.ts.net/
     autoMerge = true;
   };
+
+  # One OpenRouter endpoint for the tailnet: adds the shared key, so devices need none.
+  # Your devices and the servers reach it; the edge and CI do not (tailscale/policy.hujson).
+  openrouter-proxy = {
+    source = inputs.openrouter-proxy;
+    node = "nautilus";
+    port = 8090;
+    grant = {
+      expose = "tailnet";
+      secrets = [ "api-key" ];
+    };
+    tailnetName = "openrouter"; # http://openrouter.tail94370b.ts.net/api/v1
+    autoMerge = true;
+  };
 }
