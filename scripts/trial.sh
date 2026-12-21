@@ -16,15 +16,22 @@ status() { curl -sf -m 10 "http://$1.${domain}:9990/status.json"; }
 
 online=()
 for node in $(jq -r '.[]' <<<"${CANARIES:?}"); do
-  ok=""
+  s=""
   for _ in 1 2 3; do
-    if status "$node" >/dev/null; then ok=1 && break; fi
+    if s=$(status "$node"); then break; fi
+    s=""
     sleep 5
   done
-  if [[ -n "$ok" ]]; then
-    online+=("$node")
-  else
+  # The agent rewrites its status every minute. A status older than 5 minutes means the agent is stopped
+  # (paused by hand): the node would never take the candidate, so it counts as offline.
+  age=0
+  [[ -z "$s" ]] || age=$(($(date +%s) - $(jq -r '.time // "1970-01-01T00:00:00Z" | fromdateiso8601' <<<"$s")))
+  if [[ -z "$s" ]]; then
     echo "::warning::$node does not answer on its status endpoint: skipped (offline). It catches up through its release."
+  elif ((age > 300)); then
+    echo "::warning::$node's agent has not run for ${age}s (paused): skipped. It catches up through its release."
+  else
+    online+=("$node")
   fi
 done
 if ((${#online[@]} == 0)); then

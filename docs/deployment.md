@@ -90,7 +90,7 @@ If the agent stops halfway (power cut, panic), its state file names the step, an
 In the merge queue, after `check` and `build`:
 
 1. For each canary whose system changes (commit stamp ignored, `scripts/changed-hosts.sh`): **nautilus** for the servers, **bigfin** for the edge. A change that touches only cuttlefish has no canary; it is built, and cuttlefish's own agent applies it with health check and rollback.
-2. CI reads the canary's status endpoint. If it does not answer, the canary is **skipped** with a warning: an offline node is never trialled and never blocks the queue.
+2. CI reads the canary's status endpoint. If it does not answer, or its status is more than 5 minutes old (the agent is paused), the canary is **skipped** with a warning: an offline or paused node is never trialled and never blocks the queue.
 3. CI writes `candidates/<canary>.json` (expires in 60 minutes) and polls the status endpoint until the node reports `applied` or `failed` for that store path (up to 30 minutes, for reboots).
 4. `applied` on every trialled canary: `trial` passes and the pull request merges. The canary stays on the candidate, which is the commit that becomes `main` (the queue commit is fast-forwarded), so the release changes nothing there.
 5. `failed`, a timeout, or a cancelled job: the candidate is removed (also in an `always()` step), `trial` fails and nothing merges. The node already rolled back by itself; with the candidate gone, its target is the release again.
