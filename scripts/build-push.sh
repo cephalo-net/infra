@@ -19,7 +19,13 @@ for node in $(nix eval --json .#nixosConfigurations --apply builtins.attrNames |
     --option extra-substituters "$cache_url/cephalo" \
     --option extra-trusted-public-keys "$cache_key" \
     ".#nixosConfigurations.${node}.config.system.build.toplevel")
-  attic push cephalo:cephalo "$out" >&2
+  # Two uploads at a time: the cache sits on a slow disk.
+  for attempt in 1 2 3; do
+    attic push --jobs 2 cephalo:cephalo "$out" >&2 && break
+    ((attempt < 3)) || exit 1
+    echo "push failed, retrying" >&2
+    sleep 30
+  done
   echo "::endgroup::" >&2
   echo "$node: $out" >&2
   systems=$(jq -c --arg n "$node" --arg p "$out" '. + {($n): $p}' <<<"$systems")

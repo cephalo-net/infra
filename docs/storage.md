@@ -56,7 +56,7 @@ flowchart LR
 
 Built (2026-12-21) for deployment v2; the details are in [deployment.md](deployment.md).
 
-- **attic** on nautilus (`modules/cache.nix`), on the root disk in `/var/lib/atticd` until the data disks exist. It listens on `127.0.0.1:8100`; `tailscale serve --tcp` publishes it at `http://cache.cephalo.nikopoulos.xyz:8100/` (tailnet only). attic signs paths and removes duplicate data. No retention period yet.
+- **attic** on nautilus (`modules/cache.nix`), on the root disk in `/var/lib/atticd` until the data disks exist. It listens on `127.0.0.1:8100`; `tailscale serve --tcp` publishes it at `http://cache.cephalo.nikopoulos.xyz:8100/` (tailnet only). attic signs paths. Chunking is off (whole NARs), because the database on the slow disk could not keep up. No retention period yet.
 - **Writers:** CI, with a push token held only by the GitHub environment `deploy`. It pushes every node's system after the merge queue builds it.
 - **Readers:** every node lists it as a substituter, with its public key in `nix.settings.trusted-public-keys`. cache.nixos.org stays first, and the cache adds only what is our own.
 - **bigfin reads it** through one grant to the cache port: it copies its system from the cache, since CI no longer pushes over SSH.

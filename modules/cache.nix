@@ -55,6 +55,14 @@ in
           # Local storage in /var/lib/atticd and SQLite (the module's defaults). No retention period:
           # a node that was offline must still find its release when it returns.
           compression.type = "zstd";
+          # No chunking: one object per NAR. Chunking writes a database row per 64 KiB chunk, and SQLite on
+          # nautilus's slow disk ran out of connections under the first full push (2026-12-21).
+          chunking = {
+            nar-size-threshold = 0;
+            min-size = 16384;
+            avg-size = 65536;
+            max-size = 262144;
+          };
         };
       };
 
