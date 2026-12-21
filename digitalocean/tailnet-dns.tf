@@ -28,3 +28,21 @@ resource "digitalocean_record" "tailnet_service" {
   value    = var.tailnet_ips[each.value]
   ttl      = 300
 }
+
+# The same for the nodes' own infrastructure that is not a hosted service: the binary cache
+# (modules/cache.nix). Kept apart, because scripts/tailnet-dns.sh checks tailnet_services against
+# services.nix.
+variable "tailnet_infra" {
+  description = "dnsName -> node, for infrastructure reached on the tailnet (the cache)."
+  type        = map(string)
+  default     = {}
+}
+
+resource "digitalocean_record" "tailnet_infra" {
+  for_each = var.tailnet_infra
+  domain   = digitalocean_domain.nikopoulos_xyz.id
+  type     = "A"
+  name     = "${each.key}.cephalo"
+  value    = var.tailnet_ips[each.value]
+  ttl      = 300
+}

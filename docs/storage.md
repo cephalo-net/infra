@@ -54,11 +54,13 @@ flowchart LR
 
 ## Nix binary cache
 
-- **attic** on nautilus, on the `nix-cache` dataset. It is reached as `https://nautilus.<tailnet>.ts.net/` through `tailscale serve`. attic signs paths, removes duplicate data, and collects old paths.
-- **Writers:** cuttlefish pushes its builds after each successful trial, with an attic token that can only push. CI on GitHub's runners does not use the cache in v1, because the runners only evaluate.
-- **Readers:** the tailnet hosts list it as a substituter, with its public key in `nix.settings.trusted-public-keys`. cache.nixos.org stays first, and the cache adds only what is our own.
-- **bigfin never reads it.** It cannot reach nautilus. deploy-rs pushes the built system to bigfin over SSH, so bigfin does not need a substituter.
-- Losing the cache is not an incident: the next build fills it again.
+Built (2026-12-21) for deployment v2; the details are in [deployment.md](deployment.md).
+
+- **attic** on nautilus (`modules/cache.nix`), on the root disk in `/var/lib/atticd` until the data disks exist. It listens on `127.0.0.1:8100`; `tailscale serve --tcp` publishes it at `http://cache.cephalo.nikopoulos.xyz:8100/` (tailnet only). attic signs paths and removes duplicate data. No retention period yet.
+- **Writers:** CI, with a push token held only by the GitHub environment `deploy`. It pushes every node's system after the merge queue builds it.
+- **Readers:** every node lists it as a substituter, with its public key in `nix.settings.trusted-public-keys`. cache.nixos.org stays first, and the cache adds only what is our own.
+- **bigfin reads it** through one grant to the cache port: it copies its system from the cache, since CI no longer pushes over SSH.
+- Losing the cache costs a rebuild, a new signing key and one pull request that trusts it. A node that was offline then waits for the next release.
 
 ## Trust
 

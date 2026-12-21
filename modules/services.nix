@@ -395,6 +395,9 @@ let
   # node's Tailscale IP made in digitalocean/ (scripts/tailnet-dns.sh), so a move changes no client.
   tailnetUrl = s: "http://${host}.${cfg.tailnet.domain}:${toString s.port}/";
 
+  # The tailnet services, and the node's own infrastructure ports (the cache, the pull agent's status).
+  tailnetPorts = map (s: s.port) tailnetServices ++ cfg.tailnet.extraPorts;
+
   tailnetServe = pkgs.writeShellApplication {
     name = "cephalo-tailnet-serve";
     runtimeInputs = [
@@ -415,7 +418,7 @@ let
       }
     ''
     + (
-      if tailnetServices == [ ] then
+      if tailnetPorts == [ ] then
         ''
           if [[ -e "$marker" ]]; then
             wait_tailscaled
@@ -429,8 +432,8 @@ let
           tailscale serve reset
           ${concatStringsSep "\n" (
             map (
-              s: "tailscale serve --bg --tcp=${toString s.port} tcp://127.0.0.1:${toString s.port}"
-            ) tailnetServices
+              port: "tailscale serve --bg --tcp=${toString port} tcp://127.0.0.1:${toString port}"
+            ) tailnetPorts
           )}
           touch "$marker"
         ''
@@ -470,6 +473,12 @@ in
     type = types.str;
     default = "tail94370b.ts.net";
     description = "The tailnet's MagicDNS suffix, for the URLs of tailnet services.";
+  };
+
+  options.cephalo.tailnet.extraPorts = mkOption {
+    type = types.listOf types.port;
+    default = [ ];
+    description = "Ports of this node's own infrastructure (not hosted services) that `tailscale serve --tcp` publishes from 127.0.0.1 on the tailnet. The tailnet policy decides who reaches them.";
   };
 
   options.cephalo.edge = {
