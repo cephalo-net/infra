@@ -1,7 +1,0 @@
-{
-  "node": "nautilus",
-  "rev": "ad8a607887aa203365687110cb2d0f80b1277155",
-  "storePath": "/nix/store/gasffsjqnybgz1hsc6id0li5lwq8fip0-nixos-system-nautilus-26.11.20261205.c8885d2",
-  "expires": 1797878981,
-  "run": "https://github.com/cephalo-net/infra/actions/runs/50861632812"
-}
