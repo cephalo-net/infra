@@ -70,10 +70,11 @@ jobs:
       - run: nix run .#health
       - run: nix run .#apply -- confirm
 
-  cache:
-    # Deployment v2 (docs/deployment.md): build every node's system, cuttlefish included, and push it to
-    # the binary cache on nautilus. Runs in the environment `deploy` (main and the merge queue only),
-    # which holds the cache push token and the one CI identity (tag:ci: the cache port, no SSH).
+  release:
+    # Deployment v2 (docs/deployment.md): build every node's system, cuttlefish included, push it to the
+    # binary cache on nautilus, and point each node at it (releases/<node>.json on the `deploy` branch).
+    # Runs in the environment `deploy` (main and the merge queue only), which holds the cache push token,
+    # the pointer key and the one CI identity (tag:ci: the cache and status ports, no SSH).
     if: vars.CACHE_PUSH_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: deploy
@@ -103,3 +104,16 @@ jobs:
         env:
           ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
         run: scripts/build-push.sh >>"$GITHUB_OUTPUT"
+      - name: Write the release pointers (and drop the candidates of the trial that became this commit)
+        env:
+          DEPLOY_BRANCH_KEY: ${{ secrets.DEPLOY_BRANCH_KEY }}
+          SYSTEMS: ${{ steps.build.outputs.systems }}
+        run: |
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          args=()
+          for node in $(jq -r 'keys[]' <<<"$SYSTEMS"); do
+            pointer=$(jq -c --arg n "$node" --arg rev "$GITHUB_SHA" --arg t "$now" \
+              '{node: $n, rev: $rev, storePath: .[$n], time: $t}' <<<"$SYSTEMS")
+            args+=(put "releases/$node.json" "$pointer" drop "candidates/$node.json" "$GITHUB_SHA")
+          done
+          scripts/pointer.sh "Release ${GITHUB_SHA:0:7}" "${args[@]}"
