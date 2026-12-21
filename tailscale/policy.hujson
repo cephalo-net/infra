@@ -116,6 +116,19 @@
 		},
 	],
 	"sshTests": [
+		// The owner's own access: never removed by mistake. Daily work as peter on the servers;
+		// root anywhere, and a normal user on the edge, after a fresh sign-in (check).
+		{
+			"src":    "nikopoulospet@github",
+			"dst":    ["tag:server"],
+			"accept": ["peter"],
+			"check":  ["root"],
+		},
+		{
+			"src":   "nikopoulospet@github",
+			"dst":   ["tag:edge"],
+			"check": ["root", "peter"],
+		},
 		{
 			"src":    "tag:server",
 			"dst":    ["tag:edge"],
