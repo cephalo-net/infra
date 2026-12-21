@@ -37,7 +37,7 @@ changing the pipeline.
 - `tailscale/policy.hujson`: the tailnet policy, applied by the `tailnet-policy` workflow
 - `digitalocean/`: DigitalOcean resources in OpenTofu, applied by the `digitalocean` workflow
 - `scripts/tofu-plan.sh`, `scripts/do-import.sh`: OpenTofu plan and apply for CI; import of existing resources
-- `scripts/changed-hosts.sh`, `scripts/service-keys.sh`, `scripts/bump.sh`: which nodes a commit changes; read access to the service repositories; version bumps of the services
+- `scripts/changed-hosts.sh`, `scripts/bump.sh`: which nodes a commit changes; version bumps of the services
 - `scripts/tailnet-dns.sh`: the DNS names of the tailnet services (`<dnsName>.cephalo.nikopoulos.xyz`), checked against `services.nix`
 - `tests/lockout.nix`: VM test run by `check`
 - `.github/workflows/`: ci (check, trial), deploy, health, tailnet-policy, digitalocean

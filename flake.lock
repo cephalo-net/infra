@@ -9,15 +9,15 @@
       "locked": {
         "lastModified": 1797468031,
         "narHash": "sha256-qw+f4G6CzPYYMYoCpVnaFeGlxCxeTDrl2kgVOLgdT90=",
-        "ref": "refs/heads/main",
+        "owner": "cephalo-net",
+        "repo": "cephalo-hello",
         "rev": "b25c4122c2600a65eb6f946c3332516103bebd8a",
-        "revCount": 2,
-        "type": "git",
-        "url": "ssh://git@github-cephalo-hello/nikopoulospet/cephalo-hello"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://git@github-cephalo-hello/nikopoulospet/cephalo-hello"
+        "owner": "cephalo-net",
+        "repo": "cephalo-hello",
+        "type": "github"
       }
     },
     "cephalo-map": {
@@ -29,15 +29,15 @@
       "locked": {
         "lastModified": 1797820512,
         "narHash": "sha256-KlamM6Dwya+XTh2aGnpdG8ZES8i1rvCBU3nm5g5TfFA=",
-        "ref": "refs/heads/main",
+        "owner": "cephalo-net",
+        "repo": "cephalo-map",
         "rev": "bb68f27a884ccf4c3bf1c2768b84f18b2917fdd9",
-        "revCount": 6,
-        "type": "git",
-        "url": "ssh://git@github-cephalo-map/nikopoulospet/cephalo-map"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://git@github-cephalo-map/nikopoulospet/cephalo-map"
+        "owner": "cephalo-net",
+        "repo": "cephalo-map",
+        "type": "github"
       }
     },
     "deploy-rs": {
@@ -102,15 +102,15 @@
       "locked": {
         "lastModified": 1797468736,
         "narHash": "sha256-VnxRXkmbzIuGuReYFiOSGQObl0M7mrBClhRRCbcVoWo=",
-        "ref": "refs/heads/main",
+        "owner": "cephalo-net",
+        "repo": "freshrss",
         "rev": "5ad06fe4d0111ded7c812bb255e09f8f3aba8b36",
-        "revCount": 2,
-        "type": "git",
-        "url": "ssh://git@github-freshrss/nikopoulospet/freshrss"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://git@github-freshrss/nikopoulospet/freshrss"
+        "owner": "cephalo-net",
+        "repo": "freshrss",
+        "type": "github"
       }
     },
     "home-manager": {
@@ -143,15 +143,15 @@
       "locked": {
         "lastModified": 1797468731,
         "narHash": "sha256-xrPk+uC60X+gAMlPjPtFEBdAy3x+ALBtEzWsE6dFCcg=",
-        "ref": "refs/heads/main",
+        "owner": "cephalo-net",
+        "repo": "karin.ink",
         "rev": "36d9eb2624e0e8d0f75a7907130651a01eff578e",
-        "revCount": 18,
-        "type": "git",
-        "url": "ssh://git@github-karin-ink/nikopoulospet/karin.ink"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://git@github-karin-ink/nikopoulospet/karin.ink"
+        "owner": "cephalo-net",
+        "repo": "karin.ink",
+        "type": "github"
       }
     },
     "nikopoulos-xyz": {
@@ -163,15 +163,15 @@
       "locked": {
         "lastModified": 1797468734,
         "narHash": "sha256-b3jzhs7ZxfbCkwrGMWyKv/9xRSJKU4wINKk/lrWgmgU=",
-        "ref": "refs/heads/main",
+        "owner": "cephalo-net",
+        "repo": "nikopoulos.xyz",
         "rev": "d1c66ed79fe4cc7b89479cb339d69ff0b6a36918",
-        "revCount": 3,
-        "type": "git",
-        "url": "ssh://git@github-nikopoulos-xyz/nikopoulospet/nikopoulos.xyz"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://git@github-nikopoulos-xyz/nikopoulospet/nikopoulos.xyz"
+        "owner": "cephalo-net",
+        "repo": "nikopoulos.xyz",
+        "type": "github"
       }
     },
     "nixpkgs": {
@@ -215,15 +215,15 @@
       "locked": {
         "lastModified": 1797818710,
         "narHash": "sha256-w1i9J5/0zDNgTcZ0VsvkSG/hjV5RuuOvWMud6ufvicc=",
-        "ref": "refs/heads/main",
+        "owner": "cephalo-net",
+        "repo": "openrouter-proxy",
         "rev": "a8fa99f0aee9bb90752b09e5a02bb4651ca6358e",
-        "revCount": 3,
-        "type": "git",
-        "url": "ssh://git@github-openrouter-proxy/nikopoulospet/openrouter-proxy"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://git@github-openrouter-proxy/nikopoulospet/openrouter-proxy"
+        "owner": "cephalo-net",
+        "repo": "openrouter-proxy",
+        "type": "github"
       }
     },
     "root": {
@@ -305,15 +305,15 @@
       "locked": {
         "lastModified": 1797468732,
         "narHash": "sha256-+3Xm/h7DY0wQKrIb6WSsA9WnvbOUPFSxQukcF/afLuM=",
-        "ref": "refs/heads/main",
+        "owner": "cephalo-net",
+        "repo": "wedding",
         "rev": "d2f59916fd5397ef327fce48c6aca2436841bf6a",
-        "revCount": 26,
-        "type": "git",
-        "url": "ssh://git@github-wedding/nikopoulospet/wedding"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://git@github-wedding/nikopoulospet/wedding"
+        "owner": "cephalo-net",
+        "repo": "wedding",
+        "type": "github"
       }
     }
   },

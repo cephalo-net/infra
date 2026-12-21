@@ -1,0 +1,29 @@
+# Read access to the service repositories (flake inputs github:cephalo-net/<name>) for this job:
+# a 1-hour GitHub App installation token, contents read on the service repositories only, given to Nix
+# as an access token. Replaces the per-repository deploy keys (docs/deployment.md, "Sources").
+name: sources
+description: Let Nix read the private service repositories with a short-lived GitHub App token
+inputs:
+  app-id:
+    description: The GitHub App's ID (secret APP_ID)
+    required: true
+  private-key:
+    description: The GitHub App's private key (secret APP_PRIVATE_KEY)
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: token
+      uses: actions/create-github-app-token@v2
+      with:
+        app-id: ${{ inputs.app-id }}
+        private-key: ${{ inputs.private-key }}
+        owner: cephalo-net
+        repositories: karin.ink,wedding,nikopoulos.xyz,freshrss,cephalo-hello,cephalo-map,openrouter-proxy
+        permission-contents: read
+    - shell: bash
+      env:
+        TOKEN: ${{ steps.token.outputs.token }}
+      run: |
+        # NIX_CONFIG reaches every later nix call of this job, and of the nix-daemon's clients.
+        echo "NIX_CONFIG=access-tokens = github.com=${TOKEN}" >>"$GITHUB_ENV"
