@@ -1,4 +1,4 @@
-# Who can reach cuttlefish and who can change it.
+# Who can reach a node and who can change it.
 # Only `deploy` (reached by CI over Tailscale SSH) can activate a system.
 { ... }:
 {

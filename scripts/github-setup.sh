@@ -15,8 +15,15 @@ echo "Actions: approval for all outside collaborators"
 gh api -X PUT "repos/${REPO}/actions/permissions/fork-pr-contributor-approval" \
   -f approval_policy=all_external_contributors >/dev/null
 
-echo "Environment: cuttlefish"
-gh api -X PUT "repos/${REPO}/environments/cuttlefish" >/dev/null
+for env in cuttlefish nautilus bigfin; do
+  echo "Environment: ${env} (branches main and gh-readonly-queue/main/*)"
+  gh api -X PUT "repos/${REPO}/environments/${env}" --input - >/dev/null <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+  existing=$(gh api "repos/${REPO}/environments/${env}/deployment-branch-policies" --jq '.branch_policies[].name')
+  for branch in main 'gh-readonly-queue/main/*'; do
+    grep -qxF "$branch" <<<"$existing" ||
+      gh api -X POST "repos/${REPO}/environments/${env}/deployment-branch-policies" -f name="$branch" -f type=branch >/dev/null
+  done
+done
 
 echo "Ruleset on main: pull requests only, checks check + trial, merge queue (one at a time)"
 ruleset=$(

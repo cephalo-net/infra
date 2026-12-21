@@ -4,7 +4,7 @@
 // Design: docs/operator-layer.md, docs/authorization.md.
 //
 // Trust: the servers (tag:server) reach the public edge; the edge reaches nothing.
-// bigfin (tag:edge) is the public edge; the karin.ink droplet it replaced was removed 2026-12-17.
+// bigfin (tag:edge) is the public edge. CI runners join as tag:ci (servers) or tag:ci-edge (edge).
 {
 	"tagOwners": {
 		// cuttlefish and nautilus. Tagged nodes do not expire.
@@ -106,7 +106,7 @@
 			"accept": ["tag:edge:22", "tag:edge:443", "tag:server:8090"],
 		},
 		{
-			// The public edge reaches no server and no tailnet Service.
+			// The public edge reaches no server port: not SSH, not the tailnet services.
 			"src":  "tag:edge",
 			"deny": ["tag:server:22", "tag:server:443", "tag:server:8070", "tag:server:8090"],
 		},

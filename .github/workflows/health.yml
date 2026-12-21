@@ -42,5 +42,5 @@ jobs:
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
-          tags: ${{ vars.TS_TAGS || 'tag:ci' }}
+          tags: ${{ matrix.host == 'bigfin' && 'tag:ci-edge' || 'tag:ci' }} # the edge has its own CI tag
       - run: nix run .#health
