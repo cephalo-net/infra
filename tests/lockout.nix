@@ -28,6 +28,8 @@ pkgs.testers.runNixOSTest {
       services.tailscale.authKeyFile = pkgs.lib.mkForce null;
       # Not logged in to a tailnet, so `tailscale serve` cannot publish the status port.
       cephalo.tailnet.extraPorts = pkgs.lib.mkForce [ ];
+      # No pointer to apply in the VM: the agent only reads and reports.
+      cephalo.pull.mode = "dry-run";
       # No admin key in the VM: the servers' check secret is left out.
       sops.secrets = pkgs.lib.mkForce { };
     };
@@ -42,12 +44,10 @@ pkgs.testers.runNixOSTest {
     with subtest("No sshd on the LAN"):
         machine.fail("systemctl is-active sshd.service")
 
-    with subtest("Only deploy can become root"):
-        machine.succeed("su deploy -s /bin/sh -c 'sudo -n true'")
+    with subtest("No local user can become root; there is no deploy user"):
         machine.fail("su peter -s /bin/sh -c 'sudo -n true'")
-
-    with subtest("deploy is a trusted Nix user"):
-        machine.succeed("nix config show | grep '^trusted-users' | grep -w deploy")
+        machine.fail("id deploy")
+        machine.succeed("test \"$(nix config show trusted-users)\" = root")
 
     with subtest("peter's environment and the remote control service are installed"):
         machine.wait_for_unit("home-manager-peter.service")

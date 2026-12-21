@@ -38,8 +38,8 @@ cephalo.services.karin-ink = {
 | 3 | Version bump | The scheduled `bump` workflow | Every 15 minutes: compare each service repository's `main` with `flake.lock`; push `bump/<input>` and open a pull request with auto-merge that changes only that input | Two 1-hour GitHub App tokens: read on the service repositories, write on `infra` only |
 | 4 | `check` | `GITHUB_TOKEN` + a GitHub App token (1 hour, contents read on the service repositories only) | Evaluate the configuration, including private service flakes. Check the grants. A pull request from a `bump/` branch may change only `flake.lock` entries of service inputs | The App's private key: repository secrets `APP_ID`, `APP_PRIVATE_KEY` |
 | 5 | Merge queue | GitHub ruleset | Merge only after `check` and `trial`. No bypass, admins included | Repository settings |
-| 6 | `trial`, `deploy` for node X | GitHub OIDC → Tailscale federated identity for node X | Tailscale SSH as `deploy`, port 22: `tag:ci` (environments cuttlefish, nautilus) reaches the servers, `tag:ci-edge` (environment bigfin) reaches the edge | None stored. The identity trusts only environment X |
-| 7 | Activation | `deploy`, then root on node X | Switch the system | sudo rule on the node |
+| 6 | Build, release, trial | CI in the GitHub environment `deploy` (main and merge queue only): one Tailscale identity, `tag:ci` | Build every node, push it to the cache (signed), write the pointers (App token), read each node's status on port 9990. No SSH | Cache keys and the signing key: secrets of `deploy`. Tailscale: none stored |
+| 7 | Activation | The pull agent `cephalo-pull`, root on the node | Copy its release (or candidate) from the cache, switch or reboot, check health, roll back | The cache read key on the node (sops); nothing else |
 | 8 | Secrets to services | The node's age key | Decrypt that node's secrets; each service reads only the secrets in its grant, through `LoadCredential` | Key on the node, made by the node itself |
 | 9 | Tailnet policy | Federated identities | Test (`policy_file:read`), apply (`policy_file`) | None stored |
 | 10 | DigitalOcean | Tokens in environments | `infra-plan`: read. `infra`: full access, used only when the plan has no deletes. `infra-destroy`: the same token, after the owner's approval | Environment secrets |
@@ -53,7 +53,7 @@ cephalo.services.karin-ink = {
 | Claude (`peter`'s `gh` login on cuttlefish, read-only Tailscale and DigitalOcean credentials) | Root on every node through merges. No deletes in DigitalOcean, no GitHub administration |
 | `bump` workflow | The GitHub App, write on `infra` only. Its pull requests are limited by step 4 and the merge queue |
 | Service collaborators | Their service, inside its grant |
-| CI node identities | Root on one node, only from workflows in this repository |
+| CI (`tag:ci`, environment `deploy`) | Reads the status ports; writes the cache and the pointers. Root on no node: nodes decide what to apply, check it and roll back |
 | Nodes | bigfin reaches nothing. Servers reach bigfin. nautilus pulls backups |
 
 ## Credentials the owner provides

@@ -31,9 +31,6 @@
   # 2 GB of memory: compressed swap in RAM for peaks (Directus start, image pulls).
   zramSwap.enable = true;
 
-  # The pull agent deploys bigfin (docs/deployment.md, cutover step 1). It is the canary for the edge.
-  cephalo.pull.mode = "apply";
-
   cephalo.edge = {
     enable = true;
     # Let's Encrypt (HTTP-01). The certificates copied from the karin droplet served the move.

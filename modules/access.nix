@@ -1,5 +1,5 @@
 # Who can reach a node and who can change it.
-# Only `deploy` (reached by CI over Tailscale SSH) can activate a system.
+# No local user can become root: the pull agent (modules/pull.nix), a root service, activates systems.
 { ... }:
 {
   users.mutableUsers = false;
@@ -14,28 +14,6 @@
     hashedPassword = "!"; # no password login; Tailscale SSH only
     linger = true;
   };
-
-  users.users.deploy = {
-    isSystemUser = true;
-    group = "deploy";
-    useDefaultShell = true;
-    home = "/var/lib/deploy";
-    createHome = true;
-  };
-  users.groups.deploy = { };
-
-  # deploy-rs activates the system profile as root.
-  security.sudo.extraRules = [
-    {
-      users = [ "deploy" ];
-      commands = [
-        {
-          command = "ALL";
-          options = [ "NOPASSWD" ];
-        }
-      ];
-    }
-  ];
 
   services.tailscale = {
     enable = true;

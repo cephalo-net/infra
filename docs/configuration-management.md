@@ -1,6 +1,6 @@
 # Cuttlefish configuration management
 
-Status: current design (v1). Last updated 2026-12-08. Being replaced by [deployment.md](deployment.md) (pull-based deploys); this doc stays true until the cutover.
+Status: superseded on 2026-12-21 by [deployment.md](deployment.md) (pull-based deploys). Kept as the record of v1: deploy-rs over Tailscale SSH, the `deploy` user and `OFFLINE_HOSTS` no longer exist.
 
 Cuttlefish gets its full configuration from a public GitHub repository, owned by a free GitHub organization. Each change is a pull request. A merge queue takes the pull requests one at a time. For each one, a GitHub Actions job joins the tailnet, deploys `main` plus the change to cuttlefish with deploy-rs, and checks that the machine is healthy. Only a healthy change merges.
 

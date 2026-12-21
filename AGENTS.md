@@ -1,10 +1,9 @@
 # cephalo-net infra
 
 NixOS configuration for every node of cephalo net (cuttlefish, nautilus, bigfin), the tailnet policy,
-DigitalOcean, and the hosted services. GitHub Actions deploys it with deploy-rs.
-The design is in [docs/](docs/README.md); read
-[docs/configuration-management.md](docs/configuration-management.md) before
-changing the pipeline.
+DigitalOcean, and the hosted services. GitHub Actions builds every node and points it at its release;
+each node's pull agent applies it. The design is in [docs/](docs/README.md); read
+[docs/deployment.md](docs/deployment.md) before changing the pipeline.
 
 ## Rules
 
@@ -13,7 +12,8 @@ changing the pipeline.
 - Open every pull request with the `open-pr` skill
   ([.agents/skills/open-pr/SKILL.md](.agents/skills/open-pr/SKILL.md)). It turns
   on auto-merge, so the pull request joins the merge queue when `check` passes.
-  The `trial` job then applies it to every node it changes and runs the health check.
+  The merge queue then tries it on each online canary it changes (nautilus, bigfin) through a
+  candidate pointer; the node applies it, checks its health and rolls back by itself.
 - Format with `nix fmt -- $(git ls-files '*.nix')`. Before a push, run
   `nix flake check --no-build` and
   `nix eval --raw .#nixosConfigurations.cuttlefish.config.system.build.toplevel.drvPath`.
@@ -31,8 +31,7 @@ changing the pipeline.
 - `modules/`: every node: base, access (users, sudo, Tailscale SSH), services (the service layer), cache (the binary cache: the Spaces bucket `cephalo-nix-cache`, no server; every node substitutes from it with a read key and trusts CI's signing key), pull (the pull agent `cephalo-pull`, docs/deployment.md). `modules/server.nix`: cuttlefish and nautilus only: gpu, user (home-manager). Models run through the shared OpenRouter proxy (`openrouter-proxy` in `services.nix`), not on the nodes
 - `secrets/`, `.sops.yaml`: secrets encrypted with sops (post-quantum age keys)
 - `home/peter.nix`: peter's tools and user services, including Claude Code remote control
-- `scripts/apply.sh`: switch, or one-time boot when initrd/kernel/kernel-modules change (`DEPLOY_HOST` picks the host)
-- `scripts/health.sh`: health check over the tailnet
+- `scripts/build-push.sh`, `scripts/pointer.sh`, `scripts/trial.sh`: build and push every node, write the release and candidate pointers, try a commit on the canaries (docs/deployment.md)
 - `scripts/github-setup.sh`: one-time repository settings
 - `tailscale/policy.hujson`: the tailnet policy, applied by the `tailnet-policy` workflow
 - `digitalocean/`: DigitalOcean resources in OpenTofu, applied by the `digitalocean` workflow
@@ -40,7 +39,7 @@ changing the pipeline.
 - `scripts/changed-hosts.sh`, `scripts/bump.sh`: which nodes a commit changes; version bumps of the services
 - `scripts/tailnet-dns.sh`: the DNS names of the tailnet services (`<dnsName>.cephalo.nikopoulos.xyz`), checked against `services.nix`
 - `tests/lockout.nix`: VM test run by `check`
-- `.github/workflows/`: ci (check, trial), deploy, health, tailnet-policy, digitalocean
+- `.github/workflows/`: ci (check, build, candidates, trial), deploy (release pointers), bump, health (status endpoints), tailnet-policy, digitalocean
 - `.agents/skills/open-pr/`: open a pull request with auto-merge on. Skills live in
   `.agents/skills/` (any agent); `.claude/skills/` holds symlinks so Claude Code finds them
 - `docs/`: design docs and decision log

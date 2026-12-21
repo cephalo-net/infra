@@ -308,7 +308,7 @@ in
         "dry-run"
         "apply"
       ];
-      default = "dry-run";
+      default = "apply";
       description = "off: no agent. dry-run: read, copy and report only. apply: switch, check and roll back.";
     };
     repository = lib.mkOption {

@@ -1,6 +1,6 @@
 # Deployment v2: pull-based deploys
 
-Status: accepted, being built (issues #59 and #60). Last updated 2026-12-21. Built so far: the cache (M4), the release pointers (M5), the pull agent in dry-run on every node (M6). It replaces the push deploys of [configuration-management.md](configuration-management.md) (deploy-rs over Tailscale SSH) step by step; that doc stays current until the cutover (M7).
+Status: current (issues #59 and #60). Last updated 2026-12-21. The pull path is the only deploy path: deploy-rs, the `deploy` user, CI SSH and `OFFLINE_HOSTS` are gone. It replaces the push deploys of [configuration-management.md](configuration-management.md) (deploy-rs over Tailscale SSH) step by step; that doc stays current until the cutover (M7).
 
 Goals:
 
@@ -134,11 +134,8 @@ Non-canary nodes (cuttlefish) and canaries that were offline get the change only
 
 M0 safety, M1 this doc, M2 the App and repo transfer, M3 bumps in CI, M4 the cache, M5 the pointers, M6 the agent in dry-run on every node, M7 cutover (nautilus, then bigfin; trials through candidates; then the old path and the per-node identities are removed), M8 docs. The old deploy path keeps working until the new one is proven on nautilus and bigfin.
 
-### Cutover, node by node
+### Cutover, node by node (done 2026-12-21)
 
-The repository variable `PULL_NODES` names the nodes that the pull agent deploys. The old path (`trial-host`, `revert`, the `deploy` job) leaves them out, the same way as `OFFLINE_HOSTS`; the merge queue tries them through candidates (`build` and `candidates` jobs, `scripts/trial.sh`). A node joins in two steps:
+During the move, the repository variable `PULL_NODES` named the nodes that the pull agent deployed; the old path (`trial-host`, `revert`, the deploy-rs `deploy` job) left them out, and the merge queue tried them through candidates. A node joined in two steps: its configuration set `cephalo.pull.mode = "apply"` through a pull request that the old path still tried (the agent reported `ahead` meanwhile: it never takes a node back to an older commit that it did not put there itself), then it was added to `PULL_NODES`. nautilus went first, then bigfin; then the old path, `PULL_NODES` and `OFFLINE_HOSTS` were removed. The canaries are now fixed in `ci.yml` (nautilus, bigfin). `apply` is now the default of `cephalo.pull.mode` on every node.
 
-1. Its configuration sets `cephalo.pull.mode = "apply"`, through a normal pull request that the old path still tries. While the old path puts newer commits on the node than its release pointer, the agent reports `ahead` and leaves them: it never takes a node back to an older commit that it did not put there itself.
-2. The node is added to `PULL_NODES`. From then on only its agent changes it.
-
-nautilus goes first, then bigfin. When both are in `PULL_NODES`, the old path is removed with `PULL_NODES` and `OFFLINE_HOSTS`, and cuttlefish follows its release when it is back.
+**cuttlefish** has been down since 2026-12-18, so its system predates the agent: it cannot pull on its own the first time. When it is back, the owner applies its release once by hand, as root through Tailscale SSH (check mode): `nixos-rebuild switch --flake github:cephalo-net/infra#cuttlefish` with a GitHub token for the private inputs (`--option access-tokens github.com=<token>`), or a reboot if the kernel changed. From then on its agent keeps it current, with the same health check and rollback as the canaries. This is the one deviation from "offline nodes catch up on their own", and it applies to this one return only.
