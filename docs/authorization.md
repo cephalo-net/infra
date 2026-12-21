@@ -35,7 +35,7 @@ cephalo.services.karin-ink = {
 | --- | --- | --- | --- | --- |
 | 1 | Push to a service repository | The owner, collaborators, Claude | Write that repository | Their GitHub accounts |
 | 2 | Service repository CI (build, tests) | `GITHUB_TOKEN` | Read its own repository | None stored |
-| 3 | Version bump | `cephalo-bump` timer on cuttlefish, as `peter` | Every few minutes: compare each service repository's `main` with `flake.lock`; open a pull request with auto-merge (`open-pr`) that changes only that input | `peter`'s `gh` login on cuttlefish |
+| 3 | Version bump | The scheduled `bump` workflow | Every 15 minutes: compare each service repository's `main` with `flake.lock`; push `bump/<input>` and open a pull request with auto-merge that changes only that input | Two 1-hour GitHub App tokens: read on the service repositories, write on `infra` only |
 | 4 | `check` | `GITHUB_TOKEN` + a GitHub App token (1 hour, contents read on the service repositories only) | Evaluate the configuration, including private service flakes. Check the grants. A pull request from a `bump/` branch may change only `flake.lock` entries of service inputs | The App's private key: repository secrets `APP_ID`, `APP_PRIVATE_KEY` |
 | 5 | Merge queue | GitHub ruleset | Merge only after `check` and `trial`. No bypass, admins included | Repository settings |
 | 6 | `trial`, `deploy` for node X | GitHub OIDC → Tailscale federated identity for node X | Tailscale SSH as `deploy`, port 22: `tag:ci` (environments cuttlefish, nautilus) reaches the servers, `tag:ci-edge` (environment bigfin) reaches the edge | None stored. The identity trusts only environment X |
@@ -51,7 +51,7 @@ cephalo.services.karin-ink = {
 | --- | --- |
 | Owner | Everything. Approves deletes in DigitalOcean. Emergency access |
 | Claude (`peter`'s `gh` login on cuttlefish, read-only Tailscale and DigitalOcean credentials) | Root on every node through merges. No deletes in DigitalOcean, no GitHub administration |
-| `cephalo-bump` timer | Same login as Claude. Its pull requests are limited by step 4 |
+| `bump` workflow | The GitHub App, write on `infra` only. Its pull requests are limited by step 4 and the merge queue |
 | Service collaborators | Their service, inside its grant |
 | CI node identities | Root on one node, only from workflows in this repository |
 | Nodes | bigfin reaches nothing. Servers reach bigfin. nautilus pulls backups |
