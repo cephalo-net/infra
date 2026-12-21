@@ -55,8 +55,9 @@ in
       key = "env";
       restartUnits = [ "nix-daemon.service" ];
     };
-    systemd.services.nix-daemon.serviceConfig.EnvironmentFile = [
-      "-${config.sops.secrets."nix-cache/env".path}"
-    ];
+    # Only while the secret is defined: the VM lockout test empties sops.secrets.
+    systemd.services.nix-daemon.serviceConfig.EnvironmentFile = lib.optional (
+      config.sops.secrets ? "nix-cache/env"
+    ) "-${config.sops.secrets."nix-cache/env".path}";
   };
 }
