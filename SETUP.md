@@ -51,7 +51,6 @@ Back up to another machine on the tailnet:
 - `~/.claude` (settings and history), `~/.claude.json` (folder trust), `~/.config/gh`, `~/.ssh`
 - Not the Claude login (`~/.claude/.credentials.json`): log in again on the new machine.
   A login copied to another machine can stop working on both.
-- Optional: `~/.ollama/models` (11 GB; can be downloaded again)
 
 ## 5. Install
 

@@ -18,8 +18,4 @@
   # connection profiles (and their passwords) in /etc/NetworkManager/system-connections
   # on the machine, not in git. Same setup as nautilus.
   networking.networkmanager.enable = true;
-
-  # Models that Ollama pulls at start (a model is state in /var/lib/ollama, not Nix).
-  # qwen3.5:9b fits in the RTX 3070's 8 GB: the cephalo-map cartographer uses it.
-  services.ollama.loadModels = [ "qwen3.5:9b" ];
 }

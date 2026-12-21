@@ -1,6 +1,6 @@
 # Design backlog
 
-Status: open. Last updated 2026-12-14.
+Status: open. Last updated 2026-12-21.
 
 Moving the karin.ink droplet onto this system raised several design problems at once. Each one is general: a solution here applies to every future host and service. They are solved one at a time, each in its own doc in `docs/`, rehearsed on a test host where possible, as the configuration layer was.
 
@@ -10,7 +10,7 @@ Each machine has a role in the network. These roles are the direction, not finis
 
 | Machine | Role | Notes |
 | --- | --- | --- |
-| cuttlefish | Compute | Better CPU and GPU (RTX 3070). Inference (Ollama), agents, builds |
+| cuttlefish | Compute | Better CPU and GPU (RTX 3070). Agents, builds. Models run through the shared OpenRouter proxy on nautilus, not locally |
 | nautilus | Storage | Backups, the Nix binary cache and bulk data ([storage.md](storage.md)). To be fitted with a large amount of slow HDD storage. Not a test machine |
 | bigfin (today the karin.ink droplet) | Public edge | The outward-facing machine: public websites and services. A DigitalOcean droplet today | The current droplet is replaced by a new NixOS droplet named bigfin
 | octopus | Laptop | The primary development endpoint |

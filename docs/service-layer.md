@@ -91,8 +91,8 @@ A deploy can restart any service at any time. Each service must survive this wit
 
 - **Durable state.** All state goes in `StateDirectory` (`/var/lib/<service>`). Agents and remote sessions save their progress to disk as they go, and continue after a restart. Nothing that matters lives only in memory or in `/tmp`.
 - **Automatic restart.** `Restart=always` with a short `RestartSec`. Set start limits so that a crash loop becomes a failed unit, which the trial health check finds.
-- **Clients that retry.** Clients retry with backoff when a dependency restarts. Example: agents that call Ollama, where a model reload can take tens of seconds.
-- **Start order.** `After=` and `Wants=` set the order, for example an agent after Ollama. Client retries cover the gap.
+- **Clients that retry.** Clients retry with backoff when a dependency restarts. Example: agents that call the OpenRouter proxy, which a deploy can restart.
+- **Start order.** `After=` and `Wants=` set the order, for example an agent after the OpenRouter proxy on the same node. Client retries cover the gap.
 - **Health endpoint.** Each service gives a check that the trial health check can call.
 
 ## User environment
@@ -111,7 +111,7 @@ A deploy can restart any service at any time. Each service must survive this wit
 - Sandboxing for each service: users, `ProtectHome`, `ProtectSystem`
 - Tailnet exposure for each service
 - Secrets for each service
-- Ollama and OpenClaw details
+- OpenClaw details (its models come from the shared OpenRouter proxy, not a local model)
 - Resource limits: memory, GPU and VRAM
 
 ### The OpenRouter proxy
