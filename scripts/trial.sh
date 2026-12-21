@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # trial: try the merge queue commit on the online canaries through candidate pointers (docs/deployment.md).
-#   SYSTEMS='{"<node>": "<store path>", ...}' CANARIES='["nautilus", ...]' DEPLOY_BRANCH_KEY=... scripts/trial.sh
+#   SYSTEMS='{"<node>": "<store path>", ...}' CANARIES='["nautilus", ...]' DEPLOY_TOKEN=... scripts/trial.sh
 # Runs in CI on the tailnet as tag:ci. For each canary that answers on its status endpoint, it writes
 # candidates/<node>.json and waits until the node's agent reports the candidate applied (pass) or failed
 # (fail: the node rolled back by itself). A canary that does not answer is skipped: an offline node never

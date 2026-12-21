@@ -233,16 +233,25 @@ jobs:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
           tags: tag:ci
+      - name: Token to write the deploy branch (GitHub App, contents write on infra, 1 hour)
+        id: pointer-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: cephalo-net
+          repositories: infra
+          permission-contents: write
       - name: Candidates on the online canaries, and their verdicts
         env:
           SYSTEMS: ${{ needs.build.outputs.systems }}
           CANARIES: ${{ needs.build.outputs.canaries }}
-          DEPLOY_BRANCH_KEY: ${{ secrets.DEPLOY_BRANCH_KEY }}
+          DEPLOY_TOKEN: ${{ steps.pointer-token.outputs.token }}
         run: scripts/trial.sh
       - name: Remove the candidates (cancelled)
         if: cancelled()
         env:
-          DEPLOY_BRANCH_KEY: ${{ secrets.DEPLOY_BRANCH_KEY }}
+          DEPLOY_TOKEN: ${{ steps.pointer-token.outputs.token }}
         run: |
           args=()
           for node in $(jq -r '.[]' <<<'${{ needs.build.outputs.canaries }}'); do

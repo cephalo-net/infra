@@ -65,7 +65,7 @@ candidates/<node>.json  {"node": "nautilus", "rev": "<commit>", "storePath": "/n
 ```
 
 - After each push to `main`, the `deploy` workflow builds (from the cache: the queue already built it) and writes `releases/<node>.json` for every node, and removes the candidates.
-- Only CI writes the branch: a ruleset on `deploy` blocks every update, with a bypass only for deploy keys. The one deploy key on `infra` (write) is the secret `DEPLOY_BRANCH_KEY` in the environment `deploy`, which accepts only `main` and the merge queue branches. Workflows on other branches cannot write pointers. This is not a source credential: it reads nothing and the ruleset on `main` has no bypass.
+- Only CI writes the branch: a ruleset on `deploy` blocks every update, with one bypass: the GitHub App `cephalo-ci`. The `release` and `candidates` jobs (environment `deploy`) mint a 1-hour App token with contents write on `infra` only. There is no deploy key. Trade-off: the App key is a repository secret (pull request checks need it to read the service repositories), so a workflow on any branch could mint such a token and point a node at a path already in the cache, such as an older release. It cannot add paths: the cache write and signing keys live only in `deploy`. Only collaborators (the owner, Claude) push branches, and they can already open pull requests that merge.
 - Writers retry on a non-fast-forward push (the queue and the deploy workflow can write at the same time).
 
 ## The pull agent (`cephalo-pull`)
@@ -108,12 +108,11 @@ Non-canary nodes (cuttlefish) and canaries that were offline get the change only
 
 | Actor or failure | What it can do | What limits it |
 | --- | --- | --- |
-| A pull request (any branch, its own workflows) | Read the service repositories, push `bump/` branches, open pull requests (App token) | No tailnet identity, no cache push token, no pointer key: these live in the environment `deploy` (main and queue branches only). It can only reach a node by merging |
+| A pull request (any branch, its own workflows) | Read the service repositories, push `bump/` branches, open pull requests (App token) | No tailnet identity and no cache push token: these live in the environment `deploy` (main and queue branches only). With the App key it could move a node to a path already in the cache (see "Release pointers"); new code reaches a node only by merging |
 | A pull request in the merge queue | Its workflows run with the `deploy` environment: build, push to the cache, write candidate pointers | Same as today: being in the queue means being trialled as root on the canaries. Only collaborators (owner, Claude) open pull requests |
-| Leaked App token | Contents and pull requests on the installed repositories, for at most one hour | `main` accepts only the merge queue; the `deploy` branch only the deploy key |
+| Leaked App token | Contents and pull requests on the installed repositories, for at most one hour | `main` accepts only the merge queue; a leaked token could also point nodes at paths already in the cache (an older release), not add new ones |
 | Leaked cache write key | Upload or delete objects in the bucket | Without the signing key an upload is refused by every node; deleting objects only makes nodes build or wait. Kept in `deploy`; rotate in the Spaces console |
-| Leaked cache signing key | Sign paths that every node trusts | It must also get them into the bucket (write key) and named by a pointer (pointer key); all three live in `deploy`. Rotate: a new key and one pull request changing `cephalo.cache.publicKey` |
-| Leaked pointer key | Point a node at any path in the cache | It cannot add paths without the push token; both live in `deploy` |
+| Leaked cache signing key | Sign paths that every node trusts | It must also get them into the bucket (write key) and named by a pointer (an App token); the write and signing keys live only in `deploy`. Rotate: a new key and one pull request changing `cephalo.cache.publicKey` |
 | Compromised bigfin | Read the cache with its read key (public sites and service code, no secrets: secrets are sops files decrypted on the node) | The key is read-only and limited to the bucket; bigfin reaches no server on the tailnet |
 | GitHub down | No new releases | Nodes keep running their current system |
 | Spaces down | No builds can be pushed, so nothing merges; nodes cannot fetch new releases | Nodes fall back to building, after a 5-second timeout. Node systems are unaffected |
