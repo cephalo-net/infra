@@ -201,7 +201,9 @@ jobs:
           tags: tag:ci
       - id: build
         env:
-          ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+          NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
+          NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
         run: scripts/build-push.sh >>"$GITHUB_OUTPUT"
       - id: canaries
         env:

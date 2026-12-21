@@ -1,25 +1,35 @@
 #!/usr/bin/env bash
 # build-push: build the system of every node and push it to the binary cache (docs/deployment.md).
-#   ATTIC_TOKEN=<push token> scripts/build-push.sh
+#   NIX_CACHE_SIGNING_KEY=<secret key> NIX_CACHE_ACCESS_KEY_ID=<id> NIX_CACHE_SECRET_ACCESS_KEY=<secret> \
+#     scripts/build-push.sh
 # Prints `systems=<JSON {node: storePath}>` (for $GITHUB_OUTPUT). Runs in CI, in the GitHub environment
-# `deploy`, on the tailnet as tag:ci. Builds substitute from the cache, so a system that the merge
-# queue already built is only checked again. cuttlefish is built even while it is offline: its agent
-# fetches the result when it is back.
+# `deploy`. The cache is the Spaces bucket cephalo-nix-cache (modules/cache.nix): `nix copy` signs each
+# path with the cache key as it uploads it. A system that is already in the cache (the merge queue built
+# it) is not built again. cuttlefish is built even while it is offline: its agent fetches the result
+# when it is back.
 set -euo pipefail
 
 cache_url=$(nix eval --raw .#nixosConfigurations.nautilus.config.cephalo.cache.url)
-cache_key=$(nix eval --raw .#nixosConfigurations.nautilus.config.cephalo.cache.publicKey)
-attic() { nix run --inputs-from . nixpkgs#attic-client -- "$@"; }
-attic login cephalo "$cache_url" "${ATTIC_TOKEN:?ATTIC_TOKEN is not set}" >/dev/null
+
+# The S3 client reads its key from the environment. Only this script's own nix commands talk to the
+# bucket (the daemon on the runner has no key): `path-info --store` and `copy --to` open it here.
+export AWS_ACCESS_KEY_ID="${NIX_CACHE_ACCESS_KEY_ID:?NIX_CACHE_ACCESS_KEY_ID is not set}"
+export AWS_SECRET_ACCESS_KEY="${NIX_CACHE_SECRET_ACCESS_KEY:?NIX_CACHE_SECRET_ACCESS_KEY is not set}"
+key=$(mktemp)
+trap 'rm -f "$key"' EXIT
+printf '%s\n' "${NIX_CACHE_SIGNING_KEY:?NIX_CACHE_SIGNING_KEY is not set}" >"$key"
 
 systems='{}'
 for node in $(nix eval --json .#nixosConfigurations --apply builtins.attrNames | jq -r '.[]'); do
   echo "::group::$node" >&2
-  out=$(nix build --no-link --print-out-paths -L \
-    --option extra-substituters "$cache_url/cephalo" \
-    --option extra-trusted-public-keys "$cache_key" \
-    ".#nixosConfigurations.${node}.config.system.build.toplevel")
-  attic push cephalo:cephalo "$out" >&2
+  out=$(nix eval --raw ".#nixosConfigurations.${node}.config.system.build.toplevel.outPath")
+  if nix path-info --store "$cache_url" "$out" >/dev/null 2>&1; then
+    echo "$node: already in the cache" >&2
+  else
+    nix build --no-link -L ".#nixosConfigurations.${node}.config.system.build.toplevel"
+    # Uploads the closure's missing paths, each signed with the cache key on the way.
+    nix copy --to "${cache_url}&secret-key=${key}&compression=zstd" "$out"
+  fi
   echo "::endgroup::" >&2
   echo "$node: $out" >&2
   systems=$(jq -c --arg n "$node" --arg p "$out" '. + {($n): $p}' <<<"$systems")

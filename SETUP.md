@@ -226,7 +226,7 @@ Other Tailscale credentials: the agents' read-only OAuth client (`devices:core:r
 | Environment | Branches | Variables | Secrets |
 | --- | --- | --- | --- |
 | `cuttlefish`, `nautilus`, `bigfin` | `main`, `gh-readonly-queue/main/*` | `TS_CLIENT_ID`, `TS_AUDIENCE` (that node's deploy identity) | none |
-| `deploy` | `main`, `gh-readonly-queue/main/*` | `TS_CLIENT_ID`, `TS_AUDIENCE` (the one CI identity, `tag:ci`; owner step C of issue 59) | `ATTIC_TOKEN` (cache push and pull, one year), `DEPLOY_BRANCH_KEY` (the write deploy key that the `deploy` branch ruleset lets through) |
+| `deploy` | `main`, `gh-readonly-queue/main/*` | `TS_CLIENT_ID`, `TS_AUDIENCE` (the one CI identity, `tag:ci`; owner step C of issue 59) | `NIX_CACHE_SIGNING_KEY` (signs every path in the cache), `NIX_CACHE_ACCESS_KEY_ID` and `NIX_CACHE_SECRET_ACCESS_KEY` (the cache bucket's read-write key), `DEPLOY_BRANCH_KEY` (the write deploy key that the `deploy` branch ruleset lets through) |
 | `tailnet-policy-test` | all | `TS_POLICY_CLIENT_ID`, `TS_POLICY_AUDIENCE` | none |
 | `tailnet-policy` | `main` | `TS_POLICY_CLIENT_ID`, `TS_POLICY_AUDIENCE` | none |
 | `infra-plan` | all | none | DigitalOcean read token, Spaces read key |
@@ -236,4 +236,4 @@ Other Tailscale credentials: the agents' read-only OAuth client (`devices:core:r
 Repository secrets `APP_ID`, `APP_PRIVATE_KEY`: the GitHub App (docs/authorization.md). There are no deploy keys on the service repositories.
 Repository variables: `DEPLOY_ENABLED`, `OFFLINE_HOSTS`, `TAILNET_POLICY_ENABLED`, `INFRA_ENABLED`, `BUMP_ENABLED` (the `bump` workflow), `CACHE_PUSH_ENABLED` (the `cache` job of the deploy workflow runs once the `deploy` identity exists).
 
-The `deploy` branch has a ruleset (`deploy`): no updates, deletions or force pushes, except by deploy keys. The binary cache `cephalo` on nautilus was created on 2026-12-21 through attic's API, with an admin token made offline (`atticadm make-token`, one day) from the sops secret `secrets/nautilus/atticd.yaml`.
+The `deploy` branch has a ruleset (`deploy`): no updates, deletions or force pushes, except by deploy keys. The binary cache (docs/deployment.md) is the Spaces bucket `cephalo-nix-cache` in `nyc3`, private, made by the owner in the console on 2026-12-21 with two keys limited to it: `cephalo-nix-cache-read` (Read; in sops as `secrets/servers/nix-cache.yaml` and `secrets/bigfin/nix-cache.yaml`, key `env`, in the form `AWS_ACCESS_KEY_ID=...` and `AWS_SECRET_ACCESS_KEY=...` on two lines) and `cephalo-nix-cache-readwrite` (Read/Write/Delete; the two `NIX_CACHE_*_KEY*` secrets of `deploy`). The signing key was made with `nix key generate-secret --key-name cephalo-nix-cache-1`; its public half is `cephalo.cache.publicKey`.

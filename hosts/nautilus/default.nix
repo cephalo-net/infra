@@ -15,9 +15,6 @@
 
   cephalo.gpu.generation = "pascal";
 
-  # The binary cache for every node (modules/cache.nix, docs/deployment.md).
-  cephalo.cache.server = true;
-
   # Shown at login. Proves a change reached the machine through the pipeline.
   users.motd = "nautilus: cephalo-net storage host. Configured by github.com/cephalo-net/infra, deployed through the merge queue.";
 

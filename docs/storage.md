@@ -56,10 +56,7 @@ flowchart LR
 
 Built (2026-12-21) for deployment v2; the details are in [deployment.md](deployment.md).
 
-- **attic** on nautilus (`modules/cache.nix`), on the root disk in `/var/lib/atticd` until the data disks exist. It listens on `127.0.0.1:8100`; `tailscale serve --tcp` publishes it at `http://cache.cephalo.nikopoulos.xyz:8100/` (tailnet only). attic signs paths and removes duplicate data. No retention period yet.
-- **Writers:** CI, with a push token held only by the GitHub environment `deploy`. It pushes every node's system after the merge queue builds it.
-- **Readers:** every node lists it as a substituter, with its public key in `nix.settings.trusted-public-keys`. cache.nixos.org stays first, and the cache adds only what is our own.
-- **bigfin reads it** through one grant to the cache port: it copies its system from the cache, since CI no longer pushes over SSH.
+- **Not on nautilus any more** (2026-12-21): the cache is the private Spaces bucket `cephalo-nix-cache` (`modules/cache.nix`), with no server. Every node substitutes from it with a read key; CI writes and signs. A node that is down no longer blocks merges, and the cache does not sit on nautilus's disk. Details in [deployment.md](deployment.md).
 - Losing the cache costs a rebuild, a new signing key and one pull request that trusts it. A node that was offline then waits for the next release.
 
 ## Trust
@@ -88,7 +85,7 @@ One pull request for each step.
 1. The ZFS pool on nautilus, with scrub, SMART and the health checks. Needs the HDDs.
 2. The restic repository and the backup pull from bigfin, after the tailnet policy lets the servers reach bigfin. First restore test.
 3. The off-site bucket in OpenTofu, and `restic copy`. Deferred: not built until the owner asks.
-4. attic, with cuttlefish as the first writer and reader.
+4. The binary cache: done, in Spaces rather than on nautilus (deployment.md).
 5. A UPS and a wired connection: hardware, outside the repository.
 
-The secret layer (proposed in pull request 18) must exist before step 2, for the restic passwords and the attic tokens.
+The secret layer (proposed in pull request 18) must exist before step 2, for the restic passwords.

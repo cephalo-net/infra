@@ -18,16 +18,16 @@ flowchart LR
     ptr[infra: deploy branch<br/>releases/, candidates/]
     ci[CI jobs<br/>App token, env deploy]
   end
-  subgraph N[nautilus]
-    attic[attic cache<br/>cache.cephalo.nikopoulos.xyz:8100]
+  subgraph DO[DigitalOcean Spaces]
+    cache[bucket cephalo-nix-cache<br/>signed by CI]
   end
   node[Every node:<br/>cephalo-pull agent<br/>status on :9990]
   src -- bump PRs --> infra
   infra --> ci
-  ci -- build, push closure --> attic
+  ci -- build, nix copy --> cache
   ci -- write pointer --> ptr
   node -- git fetch --> ptr
-  node -- nix copy --> attic
+  node -- substitute --> cache
   ci -- read status --> node
 ```
 
@@ -49,12 +49,11 @@ The `bump` workflow runs on a schedule (every 15 minutes) and by hand. For each 
 
 ## Builds and the binary cache
 
-- **attic** (`services.atticd`) on nautilus, `modules/cache.nix`. It listens on `127.0.0.1:8100`; `tailscale serve --tcp` publishes the port on the tailnet, as for the tailnet services. Name: `cache.cephalo.nikopoulos.xyz:8100` (an A record to nautilus's Tailscale IP, `digitalocean/`).
-- One cache, `cephalo`, **public read inside the tailnet**: the policy decides who reaches the port (your devices, the servers, CI, and bigfin on that port only). Paths already signed by `cache.nixos.org` are not stored.
-- **Signing:** attic makes the cache's signing key and keeps it in its database on nautilus; every node trusts its public key (`modules/base.nix`). attic's token-signing secret (`ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64`) is in sops (`secrets/nautilus/atticd.yaml`). Push tokens are made from it with `atticadm make-token`, offline.
-- **Push token:** `ATTIC_TOKEN` in the GitHub environment `deploy` only: push and pull on `cephalo`, nothing else, one year. Pull request workflows cannot push, so they cannot put a path in the cache that a node would trust.
-- **Builds:** in the merge queue, a `build` job (environment `deploy`) builds the system of every node, cuttlefish included, on the GitHub runner, substituting from the cache, and pushes each closure (`attic push`). A node that does not build blocks the merge, even if it is offline.
-- **Retention:** none for now (nautilus has the space). An offline node must still find its release in the cache when it returns.
+- **The cache is a private Spaces bucket**, `cephalo-nix-cache` in nyc3 (`modules/cache.nix`, Nix store URL `s3://cephalo-nix-cache?endpoint=nyc3.digitaloceanspaces.com&region=us-east-1`). No cache server runs anywhere: each node's Nix daemon substitutes from the bucket, and CI writes to it with `nix copy`. A node that is down blocks neither merges nor the other nodes.
+- **Signing:** CI signs every path as it uploads it, with the key `cephalo-nix-cache-1` (secret `NIX_CACHE_SIGNING_KEY`, only in the GitHub environment `deploy`). Every node trusts only its public half (`cephalo.cache.publicKey`). The bucket is not what nodes trust: a path without that signature is refused.
+- **Keys:** two Spaces keys limited to the bucket, made by the owner (SETUP.md). Read: on every node, for the Nix daemon (sops: `secrets/servers/nix-cache.yaml`, and `secrets/bigfin/nix-cache.yaml` encrypted to bigfin's own key). Read-write: `NIX_CACHE_ACCESS_KEY_ID` and `NIX_CACHE_SECRET_ACCESS_KEY` in the environment `deploy` only. Pull request workflows can neither push nor sign, so they cannot put a path in the cache that a node would trust.
+- **Builds:** in the merge queue, a `build` job (environment `deploy`) asks the bucket for each node's system and builds, on the GitHub runner, only the ones it lacks, cuttlefish included; `nix copy` uploads the missing paths of the closure (zstd). A node that does not build blocks the merge, even if it is offline.
+- **Size and retention:** `nix copy` stores whole closures, including paths that cache.nixos.org also has (attic would have left those out), a few GB per node at first and the changed paths after. No retention period yet: an offline node must still find its release when it returns. The Spaces subscription includes 250 GiB, shared with the state bucket.
 
 ## Release pointers
 
@@ -112,12 +111,12 @@ Non-canary nodes (cuttlefish) and canaries that were offline get the change only
 | A pull request (any branch, its own workflows) | Read the service repositories, push `bump/` branches, open pull requests (App token) | No tailnet identity, no cache push token, no pointer key: these live in the environment `deploy` (main and queue branches only). It can only reach a node by merging |
 | A pull request in the merge queue | Its workflows run with the `deploy` environment: build, push to the cache, write candidate pointers | Same as today: being in the queue means being trialled as root on the canaries. Only collaborators (owner, Claude) open pull requests |
 | Leaked App token | Contents and pull requests on the installed repositories, for at most one hour | `main` accepts only the merge queue; the `deploy` branch only the deploy key |
-| Leaked cache push token | Put signed paths in the cache | Nodes apply only paths named by a pointer. Kept in `deploy`; one year; rotate by changing attic's token secret |
+| Leaked cache write key | Upload or delete objects in the bucket | Without the signing key an upload is refused by every node; deleting objects only makes nodes build or wait. Kept in `deploy`; rotate in the Spaces console |
+| Leaked cache signing key | Sign paths that every node trusts | It must also get them into the bucket (write key) and named by a pointer (pointer key); all three live in `deploy`. Rotate: a new key and one pull request changing `cephalo.cache.publicKey` |
 | Leaked pointer key | Point a node at any path in the cache | It cannot add paths without the push token; both live in `deploy` |
-| Compromised bigfin | Read the cache (public sites and service code, no secrets: secrets are sops files decrypted on the node) | Reaches only the cache port on nautilus |
-| Compromised nautilus | Serve any path in the cache | It holds every backup and is root-equivalent today; nautilus is trusted |
+| Compromised bigfin | Read the cache with its read key (public sites and service code, no secrets: secrets are sops files decrypted on the node) | The key is read-only and limited to the bucket; bigfin reaches no server on the tailnet |
 | GitHub down | No new releases | Nodes keep running their current system |
-| nautilus down | No builds can be pushed, so nothing merges; nodes cannot fetch new releases | The queue is blocked until it is back. Node systems are unaffected |
+| Spaces down | No builds can be pushed, so nothing merges; nodes cannot fetch new releases | Nodes fall back to building, after a 5-second timeout. Node systems are unaffected |
 | Bad release | The node's health check fails, it rolls back, and reports `failed` | The trial catches most of these first; the release pointer is fixed by a new commit |
 
 ## Rollback
