@@ -75,6 +75,9 @@ let
     text = ''
       # The running system's tools (nixos-version, cephalo-health) come after the agent's own.
       export PATH="$PATH:/run/current-system/sw/bin"
+      # Through the Nix daemon, which holds the cache's read key (modules/cache.nix). Root would otherwise
+      # open the store itself and reach the bucket without a key.
+      export NIX_REMOTE=daemon
       node=${node}
       mode=${cfg.mode}
       state=${stateDir}
@@ -251,8 +254,7 @@ let
         exit 0
       fi
 
-      # No cached "not in the cache" answers: a pointer may name a path that was uploaded a moment ago, and
-      # a lookup made before the upload (or before Spaces showed it) would otherwise hide it for an hour.
+      # No cached "not in the cache" answers: a pointer may name a path that was uploaded a moment ago.
       if ! nix-store --realise "$t_path" --add-root "$state/target" --option narinfo-cache-negative-ttl 0 >/dev/null; then
         status failed "cannot copy $t_path from the cache; will retry"
         exit 0
