@@ -400,6 +400,7 @@ let
     runtimeInputs = [
       config.services.tailscale.package
       pkgs.coreutils
+      pkgs.jq
     ];
     text = ''
       # Makes `tailscale serve` match the tailnet services that services.nix places on this node.
@@ -427,6 +428,11 @@ let
         ''
           wait_tailscaled
           tailscale serve reset
+          # The service layer hosts no Tailscale Services (decision log, 2026-12-20). `serve reset` keeps
+          # the advertisement of an old one, so drain any that are left.
+          for svc in $(tailscale debug prefs | jq -r '.AdvertiseServices // [] | .[]'); do
+            tailscale serve drain "$svc" || true
+          done
           ${concatStringsSep "\n" (
             map (
               s: "tailscale serve --bg --tcp=${toString s.port} tcp://127.0.0.1:${toString s.port}"
