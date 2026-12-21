@@ -110,7 +110,7 @@ jobs:
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
-          tags: ${{ vars.TS_TAGS || 'tag:ci' }}
+          tags: ${{ matrix.host == 'bigfin' && 'tag:ci-edge' || 'tag:ci' }} # the edge has its own CI tag
 
       - name: Apply the queue branch (switch, or reboot)
         run: nix run .#apply -- run .
@@ -153,7 +153,7 @@ jobs:
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
-          tags: ${{ vars.TS_TAGS || 'tag:ci' }}
+          tags: ${{ matrix.host == 'bigfin' && 'tag:ci-edge' || 'tag:ci' }} # the edge has its own CI tag
       - run: nix run .#apply -- run .
 
   trial:

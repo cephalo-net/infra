@@ -96,11 +96,10 @@ Back up to another machine on the tailnet:
 
    ```sh
    gh variable set DEPLOY_ENABLED --repo cephalo-net/nix-config --body true
-   gh variable set DEPLOY_HOST --repo cephalo-net/nix-config --body cuttlefish
    ```
 
-   Until `DEPLOY_ENABLED` is `true`, the trial and deploy jobs are skipped. `DEPLOY_HOST` names
-   one host, so no other host gets deploys while it points to cuttlefish.
+   Until `DEPLOY_ENABLED` is `true`, the trial and deploy jobs are skipped. Each job picks its
+   node from its matrix (`DEPLOY_HOST` is set per job, not as a repository variable).
 8. Run the `health` workflow by hand. Then restore the backups (without the Claude login).
 9. Remote control: the `claude-remote-control` user service starts at boot in `~/Projects`, and
    fails until you log in. Log in as `peter` once, on this machine:
@@ -202,3 +201,35 @@ Done by Claude from cuttlefish; repeat the same way for a new droplet.
 4. bigfin joins the tailnet as `tag:edge`. CI deploys it from the `bigfin` environment (`tag:ci-edge`).
 5. Data: `scripts/migrate-from-karin.sh <ip of a copy of the karin droplet made from a snapshot>`, once at install and again just before the DNS change. Needs the temporary tailnet rule that lets the servers log in to bigfin as root (removed after the move).
 6. After DNS points to bigfin: `cephalo.edge.certs = "acme"`, and remove the install rule for port 22 from `digitalocean/bigfin.tf`.
+
+## 10. Identities and environments (current)
+
+Every credential that CI or an agent uses. None is a long-lived secret unless the Secrets column says so.
+
+**Tailscale federated identities** (issuer `https://token.actions.githubusercontent.com`, subject
+`repo:cephalo-net@366714953/infra@1489063321:environment:<environment>`):
+
+| Identity | Scope and tag | GitHub environment |
+| --- | --- | --- |
+| cuttlefish deploy | `auth_keys`, `tag:ci` | `cuttlefish` |
+| nautilus deploy | `auth_keys`, `tag:ci` | `nautilus` |
+| bigfin deploy | `auth_keys`, `tag:ci-edge` | `bigfin` |
+| policy test | `policy_file:read` | `tailnet-policy-test` |
+| policy apply | `policy_file` (plus `services` until the owner removes it, issue 59) | `tailnet-policy` |
+
+Other Tailscale credentials: the agents' read-only OAuth client (`devices:core:read`,
+`policy_file:read`, `~/.config/cephalo/tailscale`), and the one-time install keys (section 2, 9).
+
+**GitHub environments:**
+
+| Environment | Branches | Variables | Secrets |
+| --- | --- | --- | --- |
+| `cuttlefish`, `nautilus`, `bigfin` | `main`, `gh-readonly-queue/main/*` | `TS_CLIENT_ID`, `TS_AUDIENCE` (that node's deploy identity) | none |
+| `tailnet-policy-test` | all | `TS_POLICY_CLIENT_ID`, `TS_POLICY_AUDIENCE` | none |
+| `tailnet-policy` | `main` | `TS_POLICY_CLIENT_ID`, `TS_POLICY_AUDIENCE` | none |
+| `infra-plan` | all | none | DigitalOcean read token, Spaces read key |
+| `infra` | `main` | none | DigitalOcean admin token, Spaces read-write key |
+| `infra-destroy` | `main`, reviewer: the owner | none | same as `infra` |
+
+Repository secret `SERVICE_KEYS`: one read-only deploy key per service repository (docs/authorization.md).
+Repository variables: `DEPLOY_ENABLED`, `OFFLINE_HOSTS`, `TAILNET_POLICY_ENABLED`, `INFRA_ENABLED`.

@@ -86,7 +86,7 @@ flowchart TB
 5. On the temporary branch, `check` runs again. Then `trial` runs (`needs: check`). It joins the tailnet and applies the temporary branch: cuttlefish builds it, then switches to it or reboots into it.
 6. If activation fails, or deploy-rs cannot connect again to confirm, cuttlefish rolls back by itself. If the health check fails, the job deploys `main` again. In each case the pull request leaves the queue with a red check, and the next pull request starts.
 7. If all checks pass, the queue moves `main` to the tested commit. Thus the tested configuration is always the merged configuration.
-8. On the push to `main`, the `deploy` job deploys `main` with deploy-rs. This build is already active, so nothing changes and no service restarts. The environment `cuttlefish` records the commit as live.
+8. On the push to `main`, the `deploy` job deploys `main` with deploy-rs. This build is already active, so nothing changes and no service restarts. The node's environment records the commit as live.
 
 In step 5, the apply step decides between a switch and a reboot. See "Apply step".
 
@@ -119,7 +119,7 @@ The repository is public, so anyone can read it: the code, its issues, and the p
 
 - `check` runs on the `pull_request` and `merge_group` events. `trial` runs only on `merge_group`, with `needs: check`. Thus nothing deploys before the VM tests pass, and nothing deploys before a pull request is next in the queue.
 - Workflows never use the `pull_request_target` trigger. That trigger runs whatever the approval settings say.
-- The `trial` and `deploy` jobs use the environment `cuttlefish`. The Tailscale identity accepts only tokens from this environment.
+- The `trial`, `deploy` and `health` jobs use the environment of their node (`cuttlefish`, `nautilus`, `bigfin`). Each accepts only `main` and the merge queue branches (`gh-readonly-queue/main/*`), and each node's Tailscale identity accepts only tokens from its environment.
 
 ### Access to cuttlefish
 
@@ -270,7 +270,7 @@ GitHub is the main view. You do not need to log in to cuttlefish to know what it
 
 | State | Where it shows |
 | --- | --- |
-| Live configuration | The tip of `main`. The GitHub environment `cuttlefish` records each deploy with its commit |
+| Live configuration | The tip of `main`. Each node's GitHub environment records each deploy with its commit |
 | Change under trial | The `trial` check on the pull request, in progress, with the live job log. The merge queue page shows the waiting pull requests in order |
 | Failed check or trial | A red check on the pull request. The job log has the build, activation or health check output. GitHub sends a notification |
 | Rollback by cuttlefish | A red `trial` check. The deploy-rs output in the log shows `autoRollback` or `magicRollback` |
