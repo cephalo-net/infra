@@ -135,3 +135,12 @@ Non-canary nodes (cuttlefish) and canaries that were offline get the change only
 ## Migration (issue #59)
 
 M0 safety, M1 this doc, M2 the App and repo transfer, M3 bumps in CI, M4 the cache, M5 the pointers, M6 the agent in dry-run on every node, M7 cutover (nautilus, then bigfin; trials through candidates; then the old path and the per-node identities are removed), M8 docs. The old deploy path keeps working until the new one is proven on nautilus and bigfin.
+
+### Cutover, node by node
+
+The repository variable `PULL_NODES` names the nodes that the pull agent deploys. The old path (`trial-host`, `revert`, the `deploy` job) leaves them out, the same way as `OFFLINE_HOSTS`; the merge queue tries them through candidates (`build` and `candidates` jobs, `scripts/trial.sh`). A node joins in two steps:
+
+1. Its configuration sets `cephalo.pull.mode = "apply"`, through a normal pull request that the old path still tries. While the old path puts newer commits on the node than its release pointer, the agent reports `ahead` and leaves them: it never takes a node back to an older commit that it did not put there itself.
+2. The node is added to `PULL_NODES`. From then on only its agent changes it.
+
+nautilus goes first, then bigfin. When both are in `PULL_NODES`, the old path is removed with `PULL_NODES` and `OFFLINE_HOSTS`, and cuttlefish follows its release when it is back.
