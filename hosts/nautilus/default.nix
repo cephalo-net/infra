@@ -20,7 +20,7 @@
   cephalo.pull.mode = "apply";
 
   # Shown at login. Proves a change reached the machine through the pipeline.
-  users.motd = "nautilus: cephalo-net storage host. Configured by github.com/cephalo-net/infra, deployed through the merge queue.";
+  users.motd = "nautilus: cephalo-net storage host. Configured by github.com/cephalo-net/infra; its pull agent (cephalo-pull) applies each release.";
 
   # Wi-Fi only. NetworkManager keeps connection profiles (and their passwords)
   # in /etc/NetworkManager/system-connections on the machine, not in git.
