@@ -29,11 +29,11 @@ resource "digitalocean_record" "tailnet_service" {
   ttl      = 300
 }
 
-# The same for the nodes' own infrastructure that is not a hosted service: the binary cache
-# (modules/cache.nix). Kept apart, because scripts/tailnet-dns.sh checks tailnet_services against
+# The same for the nodes' own infrastructure that is not a hosted service (none today; the binary
+# cache moved to Spaces). Kept apart, because scripts/tailnet-dns.sh checks tailnet_services against
 # services.nix.
 variable "tailnet_infra" {
-  description = "dnsName -> node, for infrastructure reached on the tailnet (the cache)."
+  description = "dnsName -> node, for infrastructure reached on the tailnet."
   type        = map(string)
   default     = {}
 }

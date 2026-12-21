@@ -38,6 +38,8 @@
   };
 
   # The host's own age key, made at install; it never leaves the host (docs/secret-layer.md).
+  # The cache read key, encrypted to bigfin's own key (modules/cache.nix).
+  cephalo.cache.credentialsFile = ../../secrets/bigfin/nix-cache.yaml;
   sops.age.keyFile = "/var/lib/sops-nix/key.txt";
   sops.age.sshKeyPaths = [ ];
   sops.gnupg.sshKeyPaths = [ ];
