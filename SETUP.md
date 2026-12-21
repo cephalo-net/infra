@@ -214,6 +214,7 @@ Every credential that CI or an agent uses. None is a long-lived secret unless th
 | cuttlefish deploy | `auth_keys`, `tag:ci` | `cuttlefish` |
 | nautilus deploy | `auth_keys`, `tag:ci` | `nautilus` |
 | bigfin deploy | `auth_keys`, `tag:ci-edge` | `bigfin` |
+| CI (deployment v2; replaces the three above at the cutover) | `auth_keys`, `tag:ci` | `deploy` |
 | policy test | `policy_file:read` | `tailnet-policy-test` |
 | policy apply | `policy_file` (plus `services` until the owner removes it, issue 59) | `tailnet-policy` |
 
@@ -225,6 +226,7 @@ Other Tailscale credentials: the agents' read-only OAuth client (`devices:core:r
 | Environment | Branches | Variables | Secrets |
 | --- | --- | --- | --- |
 | `cuttlefish`, `nautilus`, `bigfin` | `main`, `gh-readonly-queue/main/*` | `TS_CLIENT_ID`, `TS_AUDIENCE` (that node's deploy identity) | none |
+| `deploy` | `main`, `gh-readonly-queue/main/*` | `TS_CLIENT_ID`, `TS_AUDIENCE` (the one CI identity, `tag:ci`; owner step C of issue 59) | `ATTIC_TOKEN` (cache push and pull, one year), `DEPLOY_BRANCH_KEY` (the write deploy key that the `deploy` branch ruleset lets through) |
 | `tailnet-policy-test` | all | `TS_POLICY_CLIENT_ID`, `TS_POLICY_AUDIENCE` | none |
 | `tailnet-policy` | `main` | `TS_POLICY_CLIENT_ID`, `TS_POLICY_AUDIENCE` | none |
 | `infra-plan` | all | none | DigitalOcean read token, Spaces read key |
@@ -232,4 +234,6 @@ Other Tailscale credentials: the agents' read-only OAuth client (`devices:core:r
 | `infra-destroy` | `main`, reviewer: the owner | none | same as `infra` |
 
 Repository secret `SERVICE_KEYS`: one read-only deploy key per service repository (docs/authorization.md).
-Repository variables: `DEPLOY_ENABLED`, `OFFLINE_HOSTS`, `TAILNET_POLICY_ENABLED`, `INFRA_ENABLED`.
+Repository variables: `DEPLOY_ENABLED`, `OFFLINE_HOSTS`, `TAILNET_POLICY_ENABLED`, `INFRA_ENABLED`, `CACHE_PUSH_ENABLED` (the `cache` job of the deploy workflow runs once the `deploy` identity exists).
+
+The `deploy` branch has a ruleset (`deploy`): no updates, deletions or force pushes, except by deploy keys. The binary cache `cephalo` on nautilus was created on 2026-12-21 through attic's API, with an admin token made offline (`atticadm make-token`, one day) from the sops secret `secrets/nautilus/atticd.yaml`.

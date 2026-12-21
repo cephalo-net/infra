@@ -69,3 +69,37 @@ jobs:
       - run: nix run .#apply -- run .
       - run: nix run .#health
       - run: nix run .#apply -- confirm
+
+  cache:
+    # Deployment v2 (docs/deployment.md): build every node's system, cuttlefish included, and push it to
+    # the binary cache on nautilus. Runs in the environment `deploy` (main and the merge queue only),
+    # which holds the cache push token and the one CI identity (tag:ci: the cache port, no SSH).
+    if: vars.CACHE_PUSH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: deploy
+    concurrency:
+      group: cache-push
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      systems: ${{ steps.build.outputs.systems }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space for three systems
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            trusted-users = root runner
+      - run: scripts/service-keys.sh
+      - uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:ci
+      - id: build
+        env:
+          ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
+        run: scripts/build-push.sh >>"$GITHUB_OUTPUT"
