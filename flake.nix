@@ -23,32 +23,32 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Hosted services (docs/service-layer.md). Private repositories, read with one read-only
-    # deploy key each: the host names are SSH aliases (scripts/service-keys.sh sets them up).
+    # Hosted services (docs/service-layer.md). Private repositories in cephalo-net, read with a
+    # short-lived GitHub App token (CI: .github/actions/sources; locally: access-tokens in nix.conf).
     # services.nix places each service on a node.
     karin-ink = {
-      url = "git+ssh://git@github-karin-ink/nikopoulospet/karin.ink";
+      url = "github:cephalo-net/karin.ink";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     wedding = {
-      url = "git+ssh://git@github-wedding/nikopoulospet/wedding";
+      url = "github:cephalo-net/wedding";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nikopoulos-xyz = {
-      url = "git+ssh://git@github-nikopoulos-xyz/nikopoulospet/nikopoulos.xyz";
+      url = "github:cephalo-net/nikopoulos.xyz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    freshrss.url = "git+ssh://git@github-freshrss/nikopoulospet/freshrss";
+    freshrss.url = "github:cephalo-net/freshrss";
     cephalo-hello = {
-      url = "git+ssh://git@github-cephalo-hello/nikopoulospet/cephalo-hello";
+      url = "github:cephalo-net/cephalo-hello";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     cephalo-map = {
-      url = "git+ssh://git@github-cephalo-map/nikopoulospet/cephalo-map";
+      url = "github:cephalo-net/cephalo-map";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     openrouter-proxy = {
-      url = "git+ssh://git@github-openrouter-proxy/nikopoulospet/openrouter-proxy";
+      url = "github:cephalo-net/openrouter-proxy";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
