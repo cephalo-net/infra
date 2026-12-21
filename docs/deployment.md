@@ -1,0 +1,137 @@
+# Deployment v2: pull-based deploys
+
+Status: accepted, being built (issues #59 and #60). Last updated 2026-12-21. It replaces the push deploys of [configuration-management.md](configuration-management.md) (deploy-rs over Tailscale SSH) step by step; that doc stays current until the cutover (M7).
+
+Goals:
+
+- **One source credential.** No deploy key per service repository.
+- **Offline nodes catch up on their own.** A node that was down applies the current release when it is back, with the same health check and rollback as a trial.
+- **CI never logs in to a node.** No CI SSH, no `deploy` user.
+
+## Overview
+
+```mermaid
+flowchart LR
+  subgraph GH[GitHub]
+    src[Service repos<br/>cephalo-net/*]
+    infra[infra: main]
+    ptr[infra: deploy branch<br/>releases/, candidates/]
+    ci[CI jobs<br/>App token, env deploy]
+  end
+  subgraph N[nautilus]
+    attic[attic cache<br/>cache.cephalo.nikopoulos.xyz:8100]
+  end
+  node[Every node:<br/>cephalo-pull agent<br/>status on :9990]
+  src -- bump PRs --> infra
+  infra --> ci
+  ci -- build, push closure --> attic
+  ci -- write pointer --> ptr
+  node -- git fetch --> ptr
+  node -- nix copy --> attic
+  ci -- read status --> node
+```
+
+1. A change merges through the merge queue, as today.
+2. CI builds every node's system and pushes it to the cache on nautilus.
+3. CI writes a pointer for each node on the `deploy` branch.
+4. Each node's agent reads its pointer, copies the system from the cache, switches (or reboots), checks its health, and rolls back by itself if the check fails. It publishes what it did on a small status endpoint.
+
+## Sources: one GitHub App
+
+- One GitHub App on the `cephalo-net` organization, installed on `infra` and the service repositories. Permissions: contents (read and write), pull requests (read and write). Its ID and private key are the repository secrets `APP_ID` and `APP_PRIVATE_KEY`.
+- Each job mints a 1-hour installation token with `actions/create-github-app-token`, narrowed to what the job needs: `check` and the builds get contents read on the service repositories; the bump workflow gets contents and pull requests write on `infra` only.
+- Service repositories live in `cephalo-net`. Flake inputs are `github:cephalo-net/<name>`; Nix reads them with the token through `access-tokens = github.com=<token>`.
+- There are no deploy keys, no `SERVICE_KEYS` secret, no SSH aliases, and no keys on the nodes. Nodes never fetch sources: they only copy built systems from the cache.
+
+## Bumps: a scheduled workflow
+
+The `bump` workflow runs on a schedule (every 15 minutes) and by hand. For each service input it compares the repository's `main` with `flake.lock`. For each one that moved, it pushes `bump/<name>` with only that input updated and opens a pull request with auto-merge, all with the App token. Pull requests made with an App token start workflows; the merge queue does the rest. No node takes part, so bumps work while any node is down. The `cephalo-bump` timer on cuttlefish is removed.
+
+## Builds and the binary cache
+
+- **attic** (`services.atticd`) on nautilus, `modules/cache.nix`. It listens on `127.0.0.1:8100`; `tailscale serve --tcp` publishes the port on the tailnet, as for the tailnet services. Name: `cache.cephalo.nikopoulos.xyz:8100` (an A record to nautilus's Tailscale IP, `digitalocean/`).
+- One cache, `cephalo`, **public read inside the tailnet**: the policy decides who reaches the port (your devices, the servers, CI, and bigfin on that port only). Paths already signed by `cache.nixos.org` are not stored.
+- **Signing:** attic makes the cache's signing key and keeps it in its database on nautilus; every node trusts its public key (`modules/base.nix`). attic's token-signing secret (`ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64`) is in sops (`secrets/nautilus/atticd.yaml`). Push tokens are made from it with `atticadm make-token`, offline.
+- **Push token:** `ATTIC_TOKEN` in the GitHub environment `deploy` only: push and pull on `cephalo`, nothing else, one year. Pull request workflows cannot push, so they cannot put a path in the cache that a node would trust.
+- **Builds:** in the merge queue, a `build` job (environment `deploy`) builds the system of every node, cuttlefish included, on the GitHub runner, substituting from the cache, and pushes each closure (`attic push`). A node that does not build blocks the merge, even if it is offline.
+- **Retention:** none for now (nautilus has the space). An offline node must still find its release in the cache when it returns.
+
+## Release pointers
+
+The `deploy` branch of `infra` holds one small JSON file per node. It has no history worth keeping and no code.
+
+```json
+releases/<node>.json    {"node": "nautilus", "rev": "<commit>", "storePath": "/nix/store/...-nixos-system-nautilus-...", "time": "<UTC>"}
+candidates/<node>.json  {"node": "nautilus", "rev": "<commit>", "storePath": "/nix/store/...", "expires": <unix time>, "run": "<workflow run URL>"}
+```
+
+- After each push to `main`, the `deploy` workflow builds (from the cache: the queue already built it) and writes `releases/<node>.json` for every node, and removes the candidates.
+- Only CI writes the branch: a ruleset on `deploy` blocks every update, with a bypass only for deploy keys. The one deploy key on `infra` (write) is the secret `DEPLOY_BRANCH_KEY` in the environment `deploy`, which accepts only `main` and the merge queue branches. Workflows on other branches cannot write pointers. This is not a source credential: it reads nothing and the ruleset on `main` has no bypass.
+- Writers retry on a non-fast-forward push (the queue and the deploy workflow can write at the same time).
+
+## The pull agent (`cephalo-pull`)
+
+A NixOS module (`modules/pull.nix`) on every node. A root service, started at boot and by a timer every minute.
+
+1. **Read the pointer.** `git fetch --depth 1` of the `deploy` branch over HTTPS (public, no credential, no API rate limit). The target is the candidate if there is one that has not expired and has not failed here; otherwise the release.
+2. **Copy.** If the target differs from the running system: `nix-store --realise <storePath>` from the cache. The signature must match the cache key; nothing is built on the node.
+3. **Apply.** The rule of `scripts/apply.sh`: compare `initrd`, `kernel` and `kernel-modules` with `/run/booted-system`.
+   - Same: set the system profile and run `switch-to-configuration switch`. The agent's own unit has `restartIfChanged = false`, so the switch does not stop it.
+   - Different: set the profile, `switch-to-configuration boot`, then on systemd-boot keep the old entry as the default and `bootctl set-oneshot` the new one (on GRUB, the new one becomes the default), and reboot. The agent writes its state first, and finishes the job at the next boot.
+4. **Health** (`cephalo-node-health`), for up to 3 minutes: no failed system unit, Tailscale running, the `deploy` branch still reachable, `cephalo-health` (every hosted service), and `nvidia-smi` where there is a GPU.
+5. **Roll back** if the health check fails: the previous system is set again and switched to (or booted, after a reboot). The failed store path is remembered and not tried again; the node waits for the next pointer.
+6. **Status.** `/run/cephalo-pull/status.json`, served read-only on `127.0.0.1:9990` and on the tailnet with `tailscale serve --tcp=9990`: `http://<node>:9990/status.json`. Fields: `node`, `mode`, `state` (`idle`, `applying`, `rebooting`, `applied`, `failed`, `dry-run`), `current` (rev, store path), `target` (`release` or `candidate`, rev, store path), `message`, `time`.
+
+If the agent stops halfway (power cut, panic), its state file names the step, and the next run finishes or undoes it. A hang or panic after a reboot change is handled as today: `panic=10` and the watchdog reboot into the previous default.
+
+`mode = "dry-run"` (M6) reads, copies and reports what it would do, and changes nothing. Owner and agents can pause and resume the agent on a node: `peter` may start and stop `cephalo-pull.timer` and `cephalo-pull.service` (a polkit rule), and nothing else.
+
+## Trials: candidate pointers on online canaries
+
+In the merge queue, after `check` and `build`:
+
+1. For each canary whose system changes (commit stamp ignored, `scripts/changed-hosts.sh`): **nautilus** for the servers, **bigfin** for the edge. A change that touches only cuttlefish has no canary; it is built, and cuttlefish's own agent applies it with health check and rollback.
+2. CI reads the canary's status endpoint. If it does not answer, the canary is **skipped** with a warning: an offline node is never trialled and never blocks the queue.
+3. CI writes `candidates/<canary>.json` (expires in 60 minutes) and polls the status endpoint until the node reports `applied` or `failed` for that store path (up to 30 minutes, for reboots).
+4. `applied` on every trialled canary: `trial` passes and the pull request merges. The canary stays on the candidate, which is the commit that becomes `main` (the queue commit is fast-forwarded), so the release changes nothing there.
+5. `failed`, a timeout, or a cancelled job: the candidate is removed (also in an `always()` step), `trial` fails and nothing merges. The node already rolled back by itself; with the candidate gone, its target is the release again.
+
+Non-canary nodes (cuttlefish) and canaries that were offline get the change only through the release pointer, and catch up when they are back.
+
+## Tailnet and identities
+
+- One CI tag, `tag:ci`, from one federated identity bound to the GitHub environment `deploy` (`main` and `gh-readonly-queue/main/*`). It reaches only the cache port on nautilus and the status port on every node. No SSH.
+- bigfin (`tag:edge`) reaches the cache port on nautilus and nothing else on the servers.
+- Removed at the cutover: `tag:ci-edge`, the CI SSH rules and the `tcp:22` grants, the per-node identities and GitHub environments, the `deploy` user and its sudo rule, deploy-rs, `scripts/apply.sh` (its rule moves into the agent), `OFFLINE_HOSTS`.
+- The owner's access does not change, and the policy's `sshTests` protect it.
+
+## Threat model
+
+| Actor or failure | What it can do | What limits it |
+| --- | --- | --- |
+| A pull request (any branch, its own workflows) | Read the service repositories, push `bump/` branches, open pull requests (App token) | No tailnet identity, no cache push token, no pointer key: these live in the environment `deploy` (main and queue branches only). It can only reach a node by merging |
+| A pull request in the merge queue | Its workflows run with the `deploy` environment: build, push to the cache, write candidate pointers | Same as today: being in the queue means being trialled as root on the canaries. Only collaborators (owner, Claude) open pull requests |
+| Leaked App token | Contents and pull requests on the installed repositories, for at most one hour | `main` accepts only the merge queue; the `deploy` branch only the deploy key |
+| Leaked cache push token | Put signed paths in the cache | Nodes apply only paths named by a pointer. Kept in `deploy`; one year; rotate by changing attic's token secret |
+| Leaked pointer key | Point a node at any path in the cache | It cannot add paths without the push token; both live in `deploy` |
+| Compromised bigfin | Read the cache (public sites and service code, no secrets: secrets are sops files decrypted on the node) | Reaches only the cache port on nautilus |
+| Compromised nautilus | Serve any path in the cache | It holds every backup and is root-equivalent today; nautilus is trusted |
+| GitHub down | No new releases | Nodes keep running their current system |
+| nautilus down | No builds can be pushed, so nothing merges; nodes cannot fetch new releases | The queue is blocked until it is back. Node systems are unaffected |
+| Bad release | The node's health check fails, it rolls back, and reports `failed` | The trial catches most of these first; the release pointer is fixed by a new commit |
+
+## Rollback
+
+| Failure | Result |
+| --- | --- |
+| Switch fails or health fails after a switch | The agent switches back to the previous system and reports `failed` |
+| Health fails after a reboot | The agent boots the previous system (one more reboot) and reports `failed` |
+| New kernel does not boot (systemd-boot) | The one-time boot falls back; the agent sees the old system booted and reports `failed` |
+| New kernel does not boot (GRUB, bigfin) | The DigitalOcean console, as today |
+| Candidate fails | The node rolls back; CI removes the candidate; the pull request leaves the queue with a red `trial` |
+| A release fails on an offline node when it returns | The node rolls back and reports `failed`; a fix merges as a new release |
+| By hand | Revert the commit (a new release), or stop the agent on the node and use the boot menu |
+
+## Migration (issue #59)
+
+M0 safety, M1 this doc, M2 the App and repo transfer, M3 bumps in CI, M4 the cache, M5 the pointers, M6 the agent in dry-run on every node, M7 cutover (nautilus, then bigfin; trials through candidates; then the old path and the per-node identities are removed), M8 docs. The old deploy path keeps working until the new one is proven on nautilus and bigfin.
