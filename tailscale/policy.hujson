@@ -94,7 +94,7 @@
 		{
 			"src":    "tag:ci",
 			"accept": ["tag:server:22"],
-			"deny":   ["tag:server:443", "tag:server:11434", "tag:edge:22", "tag:server:8090"],
+			"deny":   ["tag:server:443", "tag:edge:22", "tag:server:8090"],
 		},
 		{
 			"src":    "tag:ci-edge",
@@ -108,7 +108,7 @@
 		{
 			// The public edge reaches no server and no tailnet Service.
 			"src":  "tag:edge",
-			"deny": ["tag:server:22", "tag:server:443", "tag:server:11434", "tag:server:8070", "tag:server:8090"],
+			"deny": ["tag:server:22", "tag:server:443", "tag:server:8070", "tag:server:8090"],
 		},
 		{
 			"src":    "nikopoulospet@github",

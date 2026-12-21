@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797609346,
-        "narHash": "sha256-6wG7FBXrHewnP5BN717wFCi7t7O3s5crycGQuuHFZ+4=",
+        "lastModified": 1797820512,
+        "narHash": "sha256-KlamM6Dwya+XTh2aGnpdG8ZES8i1rvCBU3nm5g5TfFA=",
         "ref": "refs/heads/main",
-        "rev": "e0d8e6936c982027324d52e9f467b8fb86efd7e8",
-        "revCount": 4,
+        "rev": "bb68f27a884ccf4c3bf1c2768b84f18b2917fdd9",
+        "revCount": 6,
         "type": "git",
         "url": "ssh://git@github-cephalo-map/nikopoulospet/cephalo-map"
       },

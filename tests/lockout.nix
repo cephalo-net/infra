@@ -47,10 +47,6 @@ pkgs.testers.runNixOSTest {
     with subtest("deploy is a trusted Nix user"):
         machine.succeed("nix config show | grep '^trusted-users' | grep -w deploy")
 
-    with subtest("Ollama answers"):
-        machine.wait_for_unit("ollama.service")
-        machine.wait_until_succeeds("curl -sf http://127.0.0.1:11434/api/version", timeout=60)
-
     with subtest("peter's environment and the remote control service are installed"):
         machine.wait_for_unit("home-manager-peter.service")
         machine.succeed("test -x /etc/profiles/per-user/peter/bin/claude")

@@ -1,8 +1,7 @@
 # NVIDIA GPU. Each host sets its card's generation; the VM test turns the GPU off.
 #   cuttlefish: RTX 3070 (Ampere): open kernel module, current driver, CUDA.
 #   nautilus:   GTX 1060 (Pascal): closed driver from the 580 branch, the last
-#               branch that supports Pascal. CUDA 13 dropped Pascal, so Ollama
-#               uses Vulkan there.
+#               branch that supports Pascal.
 { config, lib, ... }:
 let
   cfg = config.cephalo.gpu;
@@ -21,7 +20,7 @@ in
         "pascal"
       ];
       default = "turing-or-newer";
-      description = "NVIDIA GPU generation. Sets the driver branch, the kernel module and the Ollama backend.";
+      description = "NVIDIA GPU generation. Sets the driver branch and the kernel module.";
     };
   };
 

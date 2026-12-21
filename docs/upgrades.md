@@ -22,7 +22,7 @@ These additions improve [configuration-management.md](configuration-management.m
 
 ### Restart list on each pull request
 
-Before the deploy, the `trial` job runs `switch-to-configuration dry-activate` on the new build. The output lists the units that the change will restart, reload, start and stop. The job posts the list as a pull request tag, for example "Restarts: ollama, app-blog".
+Before the deploy, the `trial` job runs `switch-to-configuration dry-activate` on the new build. The output lists the units that the change will restart, reload, start and stop. The job posts the list as a pull request tag, for example "Restarts: openrouter-proxy, app-blog".
 
 ### Maintenance window for reboot trials
 

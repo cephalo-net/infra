@@ -28,7 +28,7 @@ changing the pipeline.
 - `hosts/<name>/`: one folder per machine (hardware, disk). cuttlefish is compute; nautilus is storage (backups, Nix cache, bulk data); bigfin is the public edge (DigitalOcean)
 - `services.nix`: hosted services: which node runs each one, its port and its grant. The services come from their own repositories (flake inputs)
 - `hosts/common/boot.nix`: systemd-boot, panic=10, watchdog, shared by all hosts
-- `modules/`: every node: base, access (users, sudo, Tailscale SSH), services (the service layer). `modules/server.nix`: cuttlefish and nautilus only: gpu, ollama, user (home-manager)
+- `modules/`: every node: base, access (users, sudo, Tailscale SSH), services (the service layer). `modules/server.nix`: cuttlefish and nautilus only: gpu, user (home-manager). Models run through the shared OpenRouter proxy (`openrouter-proxy` in `services.nix`), not on the nodes
 - `secrets/`, `.sops.yaml`: secrets encrypted with sops (post-quantum age keys)
 - `home/peter.nix`: peter's tools and user services, including Claude Code remote control
 - `scripts/apply.sh`: switch, or one-time boot when initrd/kernel/kernel-modules change (`DEPLOY_HOST` picks the host)
@@ -48,7 +48,7 @@ changing the pipeline.
 
 ## Architecture map
 
-<http://map.cephalo.nikopoulos.xyz:8070/> (also <http://cuttlefish.tail94370b.ts.net:8070/>) (tailnet only): the current topology, tailnet access and a change log of this repository's architecture; `/model.json` and `/changelog.json` for scripts. Service `cephalo-map` (docs/service-layer.md).
+<http://map.cephalo.nikopoulos.xyz:8070/> (also <http://nautilus.tail94370b.ts.net:8070/>) (tailnet only): the current topology, tailnet access and a change log of this repository's architecture; `/model.json` and `/changelog.json` for scripts. Service `cephalo-map` (docs/service-layer.md).
 
 ## Logs and status on cuttlefish
 

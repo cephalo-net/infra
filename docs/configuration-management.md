@@ -228,7 +228,7 @@ The NVIDIA driver is a kernel module, so a driver change always takes the reboot
 3. **Check the health from outside** (`scripts/health.sh`), for up to 3 minutes:
    - SSH answers, and no system unit is in the failed state.
    - Tailscale runs, and each service answers on its health endpoint.
-   - Ollama answers, and `nvidia-smi` works, which also tests that the driver and the kernel module match.
+   - `nvidia-smi` works (where there is a GPU), which also tests that the driver and the kernel module match.
 4. **Finish.** If the health check passes, the check turns green. If not, the job returns cuttlefish to `main` and the check turns red with the output. After a switch, it applies `main`. After a reboot, it reboots once more: the one-time boot is used, so cuttlefish starts the previous generation.
 
 ### Failure cases
