@@ -7,12 +7,28 @@ permissions:
   contents: read
 
 jobs:
+  hosts:
+    # Every node except those in OFFLINE_HOSTS (known to be down: a check could only fail).
+    runs-on: ubuntu-latest
+    outputs:
+      hosts: ${{ steps.hosts.outputs.hosts }}
+    steps:
+      - id: hosts
+        env:
+          OFFLINE_HOSTS: ${{ vars.OFFLINE_HOSTS }}
+        run: |
+          jq -nc --arg off "${OFFLINE_HOSTS:-}" \
+            '["cuttlefish", "nautilus", "bigfin"] - ($off | gsub(","; " ") | split(" "))' |
+            sed 's/^/hosts=/' >>"$GITHUB_OUTPUT"
+
   health:
+    needs: hosts
+    if: needs.hosts.outputs.hosts != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        host: [cuttlefish, nautilus, bigfin]
+        host: ${{ fromJSON(needs.hosts.outputs.hosts) }}
     environment: ${{ matrix.host }}
     env:
       DEPLOY_HOST: ${{ matrix.host }}

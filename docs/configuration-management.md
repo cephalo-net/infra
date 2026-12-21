@@ -92,7 +92,7 @@ In step 5, the apply step decides between a switch and a reboot. See "Apply step
 
 Bootstrap: until cuttlefish runs NixOS, the repository variable `DEPLOY_ENABLED` is not `true`, so `trial` and `deploy` are skipped (a skipped job counts as passing).
 
-A node that is known to be down goes in the repository variable `OFFLINE_HOSTS` (names separated by spaces or commas). `scripts/changed-hosts.sh` then leaves it out of the trial and of the deploy, so changes can still merge, untested on that node. The node must still evaluate. When it is back, take it off the list and run the deploy workflow by hand (`gh workflow run deploy`): it applies `main` to every node and runs the health check. A node on the list runs an older generation until then.
+A node that is known to be down goes in the repository variable `OFFLINE_HOSTS` (names separated by spaces or commas). `scripts/changed-hosts.sh` then leaves it out of the trial and of the deploy, so changes can still merge, untested on that node. The node must still evaluate. When it is back, take it off the list and run the deploy workflow by hand (`gh workflow run deploy`): it applies `main` to every node and runs the health check. A node on the list runs an older generation until then. The `health` workflow skips it too.
 
 ## Repository and access
 
