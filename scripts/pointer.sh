@@ -5,23 +5,21 @@
 #     rm <file>             remove a pointer
 #     drop <file> <rev>     remove a pointer only if it names commit <rev> (a newer trial may own it)
 # <file> is releases/<node>.json or candidates/<node>.json. Runs in CI only, in the GitHub environment
-# `deploy`: DEPLOY_BRANCH_KEY is the one deploy key that the `deploy` ruleset lets through. Retries when
-# another job wrote the branch at the same time. Exits 0 without a commit if nothing changes.
+# `deploy`, with DEPLOY_TOKEN: a 1-hour GitHub App token (contents write on infra), the one actor that the
+# `deploy` branch ruleset lets through. Retries when another job wrote the branch at the same time.
+# Exits 0 without a commit if nothing changes.
 set -euo pipefail
 
 message="${1:?usage: pointer.sh <message> (put <file> <json> | rm <file> | drop <file> <rev>)...}"
 shift
 
-work="" known=""
-key=$(mktemp)
-trap 'rm -f "$key" "$known"; [[ -z "$work" ]] || rm -rf "$work"' EXIT
-printf '%s\n' "${DEPLOY_BRANCH_KEY:?DEPLOY_BRANCH_KEY is not set}" >"$key"
-chmod 600 "$key"
-known=$(mktemp)
-# GitHub's SSH host key (https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
-echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$known"
-export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$known"
-url="${POINTER_URL:-git@github.com:${GITHUB_REPOSITORY:-cephalo-net/infra}.git}" # POINTER_URL: tests only
+work=""
+trap '[[ -z "$work" ]] || rm -rf "$work"' EXIT
+# The token goes to git through the environment, not the command line or the remote URL.
+auth=$(printf 'x-access-token:%s' "${DEPLOY_TOKEN:?DEPLOY_TOKEN is not set}" | base64 -w0)
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth}"
+url="${POINTER_URL:-https://github.com/${GITHUB_REPOSITORY:-cephalo-net/infra}.git}" # POINTER_URL: tests only
 
 work=$(mktemp -d)
 git -C "$work" init -q

@@ -111,9 +111,18 @@ jobs:
           NIX_CACHE_ACCESS_KEY_ID: ${{ secrets.NIX_CACHE_ACCESS_KEY_ID }}
           NIX_CACHE_SECRET_ACCESS_KEY: ${{ secrets.NIX_CACHE_SECRET_ACCESS_KEY }}
         run: scripts/build-push.sh >>"$GITHUB_OUTPUT"
+      - name: Token to write the deploy branch (GitHub App, contents write on infra, 1 hour)
+        id: pointer-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: cephalo-net
+          repositories: infra
+          permission-contents: write
       - name: Write the release pointers (and drop the candidates of the trial that became this commit)
         env:
-          DEPLOY_BRANCH_KEY: ${{ secrets.DEPLOY_BRANCH_KEY }}
+          DEPLOY_TOKEN: ${{ steps.pointer-token.outputs.token }}
           SYSTEMS: ${{ steps.build.outputs.systems }}
         run: |
           now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
