@@ -206,6 +206,26 @@
         "type": "github"
       }
     },
+    "openclaw": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797889323,
+        "narHash": "sha256-IRgLxaaS0cJVKNEjn06U/proqW/cw1v/U9I1bfWZkeY=",
+        "owner": "cephalo-net",
+        "repo": "openclaw",
+        "rev": "ede987795bd71e4f6b5ee0f6416ad28d7b799ca0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cephalo-net",
+        "repo": "openclaw",
+        "type": "github"
+      }
+    },
     "openrouter-proxy": {
       "inputs": {
         "nixpkgs": [
@@ -238,6 +258,7 @@
         "nikopoulos-xyz": "nikopoulos-xyz",
         "nixpkgs": "nixpkgs",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "openclaw": "openclaw",
         "openrouter-proxy": "openrouter-proxy",
         "sops-nix": "sops-nix",
         "wedding": "wedding"

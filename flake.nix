@@ -51,6 +51,10 @@
       url = "github:cephalo-net/openrouter-proxy";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    openclaw = {
+      url = "github:cephalo-net/openclaw";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     {

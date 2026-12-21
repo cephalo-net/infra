@@ -102,4 +102,18 @@
     dnsName = "openrouter"; # http://openrouter.cephalo.nikopoulos.xyz:8090/api/v1
     autoMerge = true;
   };
+
+  # OpenClaw: a personal agent on OpenRouter models through openrouter-proxy, tailnet only. Upstream's
+  # official image (kind container, pinned by digest in cephalo-net/openclaw); the flake makes its config.
+  openclaw = {
+    source = inputs.openclaw;
+    node = "nautilus";
+    port = 18789;
+    grant = {
+      expose = "tailnet";
+      secrets = [ "gateway-token" ];
+    };
+    dnsName = "openclaw"; # http://openclaw.cephalo.nikopoulos.xyz:18789/
+    autoMerge = true;
+  };
 }

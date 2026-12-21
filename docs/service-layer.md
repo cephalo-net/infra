@@ -80,7 +80,7 @@ Data that a service writes (a database, uploads) is state on its node, backed up
 - **Version bumps** come from the scheduled `bump` workflow (`scripts/bump.sh`), every 15 minutes, with GitHub App tokens, not from the service repositories: a push dispatch would need write access to this repository. No node takes part.
 - **TLS** on the edge: `cephalo.edge.certs = "seeded"` uses certificates copied into `/var/lib/cephalo-certs` (for a move, until DNS points to the new host); `"acme"` uses Let's Encrypt with HTTP-01.
 - **Health:** every node has `cephalo-health`, which checks each of its services; `scripts/health.sh` runs it in each trial.
-- **Services today:** karin-ink, karin-ink-directus, wedding, nikopoulos-xyz, freshrss and cephalo-hello, all on bigfin; cephalo-map and openrouter-proxy on nautilus (tailnet only).
+- **Services today:** karin-ink, karin-ink-directus, wedding, nikopoulos-xyz, freshrss and cephalo-hello, all on bigfin; cephalo-map, openrouter-proxy and openclaw (a container) on nautilus (tailnet only).
 
 ### The architecture map
 
