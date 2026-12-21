@@ -251,7 +251,9 @@ let
         exit 0
       fi
 
-      if ! nix-store --realise "$t_path" --add-root "$state/target" >/dev/null; then
+      # No cached "not in the cache" answers: a pointer may name a path that was uploaded a moment ago, and
+      # a lookup made before the upload (or before Spaces showed it) would otherwise hide it for an hour.
+      if ! nix-store --realise "$t_path" --add-root "$state/target" --option narinfo-cache-negative-ttl 0 >/dev/null; then
         status failed "cannot copy $t_path from the cache; will retry"
         exit 0
       fi
