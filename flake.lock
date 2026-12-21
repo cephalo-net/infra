@@ -213,11 +213,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797739735,
-        "narHash": "sha256-8ngpvtLwn08JimuJGOex8G9dnwoZDA7+XtKV6QSq4R4=",
+        "lastModified": 1797818710,
+        "narHash": "sha256-w1i9J5/0zDNgTcZ0VsvkSG/hjV5RuuOvWMud6ufvicc=",
         "ref": "refs/heads/main",
-        "rev": "35fd66882463444f2b34a8353aa8996e02fced16",
-        "revCount": 1,
+        "rev": "a8fa99f0aee9bb90752b09e5a02bb4651ca6358e",
+        "revCount": 3,
         "type": "git",
         "url": "ssh://git@github-openrouter-proxy/nikopoulospet/openrouter-proxy"
       },
