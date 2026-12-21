@@ -29,7 +29,8 @@ jobs:
       - run: scripts/service-keys.sh
       - id: diff
         env:
-          OFFLINE_HOSTS: ${{ vars.OFFLINE_HOSTS }} # nodes known to be down: not deployed
+          # Nodes known to be down, and nodes the pull agent deploys (PULL_NODES): not deployed over SSH.
+          OFFLINE_HOSTS: ${{ vars.OFFLINE_HOSTS }} ${{ vars.PULL_NODES }}
         run: |
           if [[ "${{ github.event_name }}" == workflow_dispatch ]]; then
             nix eval --json .#deploy.nodes --apply builtins.attrNames |
