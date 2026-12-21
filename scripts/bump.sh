@@ -1,24 +1,22 @@
 #!/usr/bin/env bash
-# bump: deploy new commits of the hosted service repositories (docs/service-layer.md).
-# Runs every few minutes on cuttlefish as peter (systemd user timer cephalo-bump). For each
-# service flake input whose repository's main has moved past flake.lock, it opens a pull request
-# that updates only that input, with auto-merge on, so the merge queue deploys it. Service
-# repositories hold no credentials for this repository: infra pulls (docs/authorization.md).
+# bump: deploy new commits of the hosted service repositories (docs/service-layer.md, docs/deployment.md).
+# Runs in the scheduled `bump` workflow, in a checkout of infra's main. For each service flake input
+# (github:cephalo-net/<repo>) whose repository's main has moved past flake.lock, it pushes bump/<input>
+# with only that input updated and opens a pull request with auto-merge on, so the merge queue deploys
+# it. Service repositories hold no credentials for this repository: infra pulls (docs/authorization.md).
+#   GH_TOKEN      GitHub App token: contents and pull requests write on cephalo-net/infra only
+#   SOURCES_TOKEN GitHub App token: contents read on the service repositories (also in NIX_CONFIG)
 set -euo pipefail
 
 REPO=cephalo-net/infra
-WORK="${BUMP_DIR:-$HOME/.local/share/cephalo-bump}/infra"
-
-if [[ ! -d "$WORK/.git" ]]; then
-  mkdir -p "$(dirname "$WORK")"
-  gh repo clone "$REPO" "$WORK" -- -q
-fi
-cd "$WORK"
+: "${GH_TOKEN:?}" "${SOURCES_TOKEN:?}"
+git config user.name "cephalo-bump"
+git config user.email "bump@cephalo.invalid"
 git fetch -q origin main
 git checkout -q -B main origin/main
 
-# Service inputs: the flake inputs reached through a deploy-key alias (ssh://git@github-<name>/...).
-inputs=$(jq -r '.nodes | to_entries[] | select((.value.original.url // "") | startswith("ssh://git@github-")) | .key' flake.lock)
+# Service inputs: the flake inputs that live in the cephalo-net organization.
+inputs=$(jq -r '.nodes | to_entries[] | select(.value.original.type == "github" and .value.original.owner == "cephalo-net") | .key' flake.lock)
 
 # autoMerge per input: false if any service from that input sets autoMerge = false.
 automerge=$(nix eval --json --impure --expr "
@@ -30,11 +28,11 @@ automerge=$(nix eval --json --impure --expr "
 
 # One service input: open or update its bump pull request. Returns non-zero on failure.
 bump_one() {
-  local input="$1" url ref locked remote branch pr pr_rev queued body
-  url=$(jq -r --arg i "$input" '.nodes[$i].original.url' flake.lock)
+  local input="$1" repo ref locked remote branch pr pr_rev queued body
+  repo=$(jq -r --arg i "$input" '.nodes[$i].original.repo' flake.lock)
   ref=$(jq -r --arg i "$input" '.nodes[$i].original.ref // "main"' flake.lock)
   locked=$(jq -r --arg i "$input" '.nodes[$i].locked.rev' flake.lock)
-  remote=$(git ls-remote "$url" "refs/heads/$ref" | cut -f1)
+  remote=$(GH_TOKEN="$SOURCES_TOKEN" gh api "repos/cephalo-net/$repo/commits/$ref" --jq .sha)
   if [[ -z "$remote" || "$remote" == "$locked" ]]; then
     return 0
   fi
@@ -76,13 +74,13 @@ bump_one() {
     gh pr merge -R "$REPO" --auto --squash "$branch" >/dev/null 2>&1 || true
     return 0
   fi
-  body="Automatic version bump from the cephalo-bump timer on cuttlefish (scripts/bump.sh).
+  body="Automatic version bump from the \`bump\` workflow (scripts/bump.sh).
 
-- Service repository: \`$url\`
+- Service repository: \`cephalo-net/$repo\`
 - From \`${locked:0:7}\` to \`${remote:0:7}\`
-- Only \`flake.lock\` changes. The merge queue trials every node whose system changes."
+- Only \`flake.lock\` changes. The merge queue tries every node whose system changes."
   if [[ "$(jq -r --arg i "$input" '.[$i] // true' <<<"$automerge")" == true ]]; then
-    .agents/skills/open-pr/open-pr.sh --head "$branch" --title "Bump $input to ${remote:0:7}" --body "$body"
+    .agents/skills/open-pr/open-pr.sh -R "$REPO" --head "$branch" --title "Bump $input to ${remote:0:7}" --body "$body"
   else
     gh pr create -R "$REPO" --head "$branch" --title "Bump $input to ${remote:0:7}" \
       --body "$body

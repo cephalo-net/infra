@@ -1,0 +1,49 @@
+# Version bumps of the hosted services (scripts/bump.sh, docs/deployment.md): every 15 minutes, each
+# service repository whose main moved gets a pull request with auto-merge on. No node takes part.
+# Two GitHub App tokens, each for one hour: read on the service repositories, write on infra only.
+name: bump
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: vars.BUMP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - id: write
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: cephalo-net
+          repositories: infra
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ steps.write.outputs.token }}
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@v31
+      - id: sources
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: cephalo-net
+          repositories: karin.ink,wedding,nikopoulos.xyz,freshrss,cephalo-hello,cephalo-map,openrouter-proxy
+          permission-contents: read
+      - env:
+          GH_TOKEN: ${{ steps.write.outputs.token }}
+          SOURCES_TOKEN: ${{ steps.sources.outputs.token }}
+          NIX_CONFIG: access-tokens = github.com=${{ steps.sources.outputs.token }}
+        run: scripts/bump.sh

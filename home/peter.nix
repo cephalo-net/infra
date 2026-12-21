@@ -91,36 +91,4 @@ in
     Install.WantedBy = [ "default.target" ];
   };
 
-  # Version bumps of the hosted services (scripts/bump.sh), on cuttlefish only: every 5 minutes,
-  # a service repository whose main moved gets a pull request in cephalo-net/infra. Uses peter's
-  # gh login and the read-only deploy keys in ~/.ssh/cephalo-deploy (state, not Nix).
-  systemd.user.services.cephalo-bump = lib.mkIf (osConfig.networking.hostName == "cuttlefish") {
-    Unit.Description = "Open pull requests that deploy new commits of the hosted services";
-    Service = {
-      Type = "oneshot";
-      ExecStart = lib.getExe (
-        pkgs.writeShellApplication {
-          name = "cephalo-bump";
-          runtimeInputs = with pkgs; [
-            git
-            gh
-            jq
-            openssh
-            coreutils
-            gnugrep
-          ];
-          text = builtins.readFile ../scripts/bump.sh;
-        }
-      );
-      Environment = [ "PATH=/run/current-system/sw/bin" ];
-    };
-  };
-  systemd.user.timers.cephalo-bump = lib.mkIf (osConfig.networking.hostName == "cuttlefish") {
-    Unit.Description = "Check the hosted service repositories every 5 minutes";
-    Timer = {
-      OnBootSec = "2min";
-      OnUnitActiveSec = "5min";
-    };
-    Install.WantedBy = [ "timers.target" ];
-  };
 }
