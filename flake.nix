@@ -99,7 +99,8 @@
         remoteBuild = true; # the host builds; GitHub only evaluates
         autoRollback = true;
         magicRollback = true;
-        confirmTimeout = 60;
+        # nautilus (a 2.5" HDD) took over 60 s to install the boot loader on 2026-12-21.
+        confirmTimeout = 300;
         profiles.system = {
           user = "root";
           path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.${host};

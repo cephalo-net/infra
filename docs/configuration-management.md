@@ -205,7 +205,7 @@ The trial, the return to `main` and the deploy after the merge all use one apply
 
 1. Build the configuration on cuttlefish.
 2. Compare the `initrd`, `kernel` and `kernel-modules` links of the new build with `/run/booted-system`.
-3. **If they are the same:** deploy-rs activates the build. Changed services restart. Unchanged services continue without interruption. `autoRollback` and `magicRollback` (60-second `confirmTimeout`) protect the switch.
+3. **If they are the same:** deploy-rs activates the build. Changed services restart. Unchanged services continue without interruption. `autoRollback` and `magicRollback` (5-minute `confirmTimeout`) protect the switch.
 4. **If they are different:** boot the new build one time only. The current generation stays the boot default until the new one passes.
    1. Run `deploy --boot` to add the boot entry of the new build.
    2. Find the boot entries of the current generation and of the new build. NixOS names entries by hash (`nixos-<hash>.conf`), so the step finds each entry by the system path in its `init=` line.
@@ -281,4 +281,4 @@ All pull requests, failed or merged, stay in the repository history. Both are pu
 
 ## Open decisions
 
-- **Timeouts:** start with a 60-second `confirmTimeout` and a 3-minute health check, then adjust.
+- **Timeouts:** a 5-minute `confirmTimeout` (60 seconds until 2026-12-21, when nautilus's slow disk took longer than that to activate) and a 3-minute health check.
