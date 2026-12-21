@@ -46,7 +46,7 @@ flowchart TB
 
 | Part | Value |
 | --- | --- |
-| Source of truth | `tailscale/policy.hujson`, with `tests` and `sshTests`. |
+| Source of truth | `tailscale/policy.hujson`, with `tests` and `sshTests`. The `sshTests` include the owner's own access (peter on the servers, root and the edge through `check`), so a policy change cannot lock the owner out. |
 | Tool | `tailscale/gitops-acl-action` (pinned version) |
 | Pull request | `test`: Tailscale validates the file and runs its tests. Environment `tailnet-policy-test` (any branch). Federated identity with scope `policy_file:read` |
 | After the merge | `apply`. Environment `tailnet-policy` (main only). Federated identity with scope `policy_file` |
