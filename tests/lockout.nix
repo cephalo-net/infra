@@ -26,6 +26,8 @@ pkgs.testers.runNixOSTest {
       virtualisation.memorySize = 2048;
       # No auth key in the VM: no automatic tailnet join.
       services.tailscale.authKeyFile = pkgs.lib.mkForce null;
+      # Not logged in to a tailnet, so `tailscale serve` cannot publish the status port.
+      cephalo.tailnet.extraPorts = pkgs.lib.mkForce [ ];
       # No admin key in the VM: the servers' check secret is left out.
       sops.secrets = pkgs.lib.mkForce { };
     };
