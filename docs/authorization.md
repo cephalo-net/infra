@@ -1,6 +1,6 @@
 # Authorization
 
-Status: current (v1). Last updated 2026-12-16. Who and what may change each part of cephalo net, and with which credential.
+Status: current (v1). Last updated 2026-12-21. Who and what may change each part of cephalo net, and with which credential.
 
 ## Rules
 
@@ -44,6 +44,17 @@ cephalo.services.karin-ink = {
 | 9 | Tailnet policy | Federated identities | Test (`policy_file:read`), apply (`policy_file`) | None stored |
 | 10 | DigitalOcean | Tokens in environments | `infra-plan`: read. `infra`: full access, used only when the plan has no deletes. `infra-destroy`: the same token, after the owner's approval | Environment secrets |
 | 11 | Backups | `backup` user on nautilus | Tailscale SSH to bigfin as a user that can only read the data to back up | Tailnet policy and a user on bigfin |
+
+## Access matrix (tailnet)
+
+The tailnet policy (`tailscale/policy.hujson`) allows exactly this, and its `tests` and `sshTests` check every row on each pull request and before each apply. Anything not listed is denied.
+
+| Source | Destination | Network (ports) | Tailscale SSH users | Policy tests |
+| --- | --- | --- | --- | --- |
+| Your devices (`autogroup:member`) | Everything | All | Servers: `peter` (accept), `root` (check). Edge: `root` and normal users (check). Your own devices: check | `tests` row 1; `sshTests` rows 1, 2 |
+| Servers (`tag:server`: cuttlefish, nautilus) | Your devices, the servers, the edge | All | Edge: normal users (accept), not `root`. Servers: none | `tests` row 2; `sshTests` rows 3, 4 |
+| Edge (`tag:edge`: bigfin) | Nothing on the tailnet | None (it reads the cache in Spaces over the internet) | None | `tests` row 3; `sshTests` row 5 |
+| CI (`tag:ci`, environment `deploy`) | Servers and edge | `tcp:9990` only (the pull agents' read-only status) | None | `tests` row 4; `sshTests` row 6 |
 
 ## Identities
 
