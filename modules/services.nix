@@ -386,9 +386,11 @@ let
   };
 
   # ---- tailnet ----
-  # `tailscale serve` on the node's Tailscale IP, plain HTTP on the service's own port: tailscaled
-  # answers that port inside its netstack, so it does not clash with the 127.0.0.1 listener.
-  # HTTPS would need tailnet certificates, which are off; WireGuard already encrypts the traffic.
+  # `tailscale serve --tcp` on the node's Tailscale IP, on the service's own port: tailscaled answers
+  # that port inside its netstack, so it does not clash with the 127.0.0.1 listener. TCP, not --http:
+  # the HTTP mode answers only the node's own host names, so the DNS name below would get a 404. The
+  # service sees connections from 127.0.0.1, without Tailscale identity headers.
+  # Plain HTTP: tailnet certificates are off, and WireGuard already encrypts the traffic.
   # Clients use the DNS name <dnsName>.cephalo.nikopoulos.xyz:<port> (services.nix), an A record to the
   # node's Tailscale IP made in digitalocean/ (scripts/tailnet-dns.sh), so a move changes no client.
   tailnetUrl = s: "http://${host}.${cfg.tailnet.domain}:${toString s.port}/";
@@ -427,7 +429,7 @@ let
           tailscale serve reset
           ${concatStringsSep "\n" (
             map (
-              s: "tailscale serve --bg --http=${toString s.port} http://127.0.0.1:${toString s.port}"
+              s: "tailscale serve --bg --tcp=${toString s.port} tcp://127.0.0.1:${toString s.port}"
             ) tailnetServices
           )}
           touch "$marker"

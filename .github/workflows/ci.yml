@@ -73,6 +73,8 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - run: scripts/service-keys.sh
       - id: diff
+        env:
+          OFFLINE_HOSTS: ${{ vars.OFFLINE_HOSTS }} # nodes known to be down: not trialled
         run: scripts/changed-hosts.sh . ./main >>"$GITHUB_OUTPUT"
 
   trial-host:
