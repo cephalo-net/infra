@@ -3,14 +3,9 @@
 // Edits in the admin console are overwritten by the next apply.
 // Design: docs/operator-layer.md, docs/authorization.md.
 //
-// Trust: the servers (tag:server) reach the public edge; the edge reaches only the cache on nautilus.
+// Trust: the servers (tag:server) reach the public edge; the edge reaches nothing.
 // bigfin (tag:edge) is the public edge. CI runners join as tag:ci (servers) or tag:ci-edge (edge).
 {
-	// Nodes named in grants and tests (Tailscale IPs, also in digitalocean/services.auto.tfvars.json).
-	"hosts": {
-		"nautilus": "100.89.157.34",
-	},
-
 	"tagOwners": {
 		// cuttlefish and nautilus. Tagged nodes do not expire.
 		"tag:server": ["autogroup:admin"],
