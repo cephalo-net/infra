@@ -97,10 +97,11 @@ let
           --arg currentRev "$(nixos-version --configuration-revision 2>/dev/null || true)" \
           --arg booted "$(readlink -f /run/booted-system)" \
           --arg source "$t_source" --arg rev "$t_rev" --arg path "$t_path" \
+          --argjson failedPaths "$(jq -R . "$failed" | jq -s .)" \
           --arg time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
           { node: $node, mode: $mode, state: $state, message: $message, time: $time,
             current: { storePath: $current, rev: $currentRev }, booted: $booted,
-            target: { source: $source, rev: $rev, storePath: $path } }' >"$tmp"
+            target: { source: $source, rev: $rev, storePath: $path }, failedPaths: $failedPaths }' >"$tmp"
         chmod 644 "$tmp"
         mv "$tmp" "$status_file"
         echo "$st: $msg"
@@ -118,6 +119,17 @@ let
         basename "$f"
       }
       set_profile() { nix-env -p "$profile" --set "$1"; }
+      # The system this agent last put in place (applied, or returned to). A system that someone else put
+      # in place (the old push deploys, by hand) is not followed back to an older commit: see ahead().
+      adopt() { readlink -f /run/current-system >"$state/applied"; }
+      # True if the running system's commit is a descendant of the target's: the node is ahead.
+      ahead() {
+        local cur
+        cur=$(nixos-version --configuration-revision 2>/dev/null || true)
+        [[ "$cur" =~ ^[0-9a-f]{40}$ && "$t_rev" =~ ^[0-9a-f]{40}$ && "$cur" != "$t_rev" ]] || return 1
+        git -C "$state/repo" fetch -q --depth 200 origin "$cur" 2>/dev/null || return 1
+        git -C "$state/repo" merge-base --is-ancestor "$t_rev" "$cur" 2>/dev/null
+      }
 
       # ---- rollback and resume ----
       # After a failed health check: back to the previous system. A switch is undone with a switch;
@@ -129,6 +141,7 @@ let
         if [[ "$(boot_links "$prev")" == "$(boot_links /run/booted-system)" ]]; then
           "$prev/bin/switch-to-configuration" switch || true
           rm -f "$pending"
+          adopt
           status failed "$why; switched back to the previous system"
         else
           "$prev/bin/switch-to-configuration" boot || true
@@ -160,6 +173,7 @@ let
           if cephalo-node-health; then
             if [[ "$phase" == reboot ]] && systemd_boot; then bootctl set-default "$(entry_for "$new")"; fi
             rm -f "$pending"
+            adopt
             status applied "applied $t_rev ($phase)"
           else
             rollback "$new" "$prev" "health check failed after the $phase"
@@ -171,6 +185,7 @@ let
           "$booted/bin/switch-to-configuration" boot || true
           if systemd_boot; then bootctl set-default "$(entry_for "$booted")" || true; fi
           rm -f "$pending"
+          adopt
           status failed "the node runs $booted, not $new: the $phase did not complete"
         fi
       }
@@ -223,11 +238,16 @@ let
 
       current=$(readlink -f /run/current-system)
       if [[ "$t_path" == "$current" ]]; then
+        [[ "$mode" == dry-run ]] || adopt
         status "$([[ "$mode" == dry-run ]] && echo dry-run || echo applied)" "up to date ($t_source $t_rev)"
         exit 0
       fi
       if is_failed "$t_path"; then
         status failed "$t_source $t_rev failed here before; waiting for a new pointer"
+        exit 0
+      fi
+      if [[ "$(cat "$state/applied" 2>/dev/null || true)" != "$current" ]] && ahead; then
+        status ahead "this node runs a newer commit than $t_source $t_rev, put in place outside the agent; waiting for a newer pointer"
         exit 0
       fi
 
@@ -257,6 +277,7 @@ let
         status applying "switching to $t_source $t_rev"
         if "$t_path/bin/switch-to-configuration" switch && cephalo-node-health; then
           rm -f "$pending"
+          adopt
           status applied "applied $t_source $t_rev (switch)"
         else
           rollback "$t_path" "$current" "switch or health check failed"

@@ -1,6 +1,6 @@
 # Deployment v2: pull-based deploys
 
-Status: accepted, being built (issues #59 and #60). Last updated 2026-12-21. It replaces the push deploys of [configuration-management.md](configuration-management.md) (deploy-rs over Tailscale SSH) step by step; that doc stays current until the cutover (M7).
+Status: accepted, being built (issues #59 and #60). Last updated 2026-12-21. Built so far: the cache (M4), the release pointers (M5), the pull agent in dry-run on every node (M6). It replaces the push deploys of [configuration-management.md](configuration-management.md) (deploy-rs over Tailscale SSH) step by step; that doc stays current until the cutover (M7).
 
 Goals:
 

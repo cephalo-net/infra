@@ -56,6 +56,19 @@ pkgs.testers.runNixOSTest {
     with subtest("The remote control service creates ~/Projects on a fresh install"):
         machine.wait_until_succeeds("test -d /home/peter/Projects", timeout=60)
 
+    with subtest("The pull agent runs in dry-run and reports on its status endpoint"):
+        machine.wait_for_unit("cephalo-pull-status.service")
+        machine.succeed("systemctl start cephalo-pull.service")
+        # No network in the VM: the agent cannot read its pointer, says so, and does not fail.
+        import json
+        status = json.loads(machine.succeed("curl -sf http://127.0.0.1:9990/status.json"))
+        assert status["mode"] == "dry-run" and status["state"] == "unreachable", status
+
+    with subtest("peter may pause and resume the pull agent, and nothing else"):
+        machine.succeed("su peter -s /bin/sh -c 'systemctl stop cephalo-pull.timer'")
+        machine.succeed("su peter -s /bin/sh -c 'systemctl start cephalo-pull.timer'")
+        machine.fail("su peter -s /bin/sh -c 'systemctl stop tailscaled.service'")
+
     with subtest("No failed units"):
         machine.succeed("test -z \"$(systemctl --failed --no-legend --plain)\"")
   '';
