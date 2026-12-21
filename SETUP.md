@@ -234,6 +234,6 @@ Other Tailscale credentials: the agents' read-only OAuth client (`devices:core:r
 | `infra-destroy` | `main`, reviewer: the owner | none | same as `infra` |
 
 Repository secrets `APP_ID`, `APP_PRIVATE_KEY`: the GitHub App (docs/authorization.md). There are no deploy keys on the service repositories.
-Repository variables: `DEPLOY_ENABLED`, `OFFLINE_HOSTS`, `TAILNET_POLICY_ENABLED`, `INFRA_ENABLED`, `CACHE_PUSH_ENABLED` (the `cache` job of the deploy workflow runs once the `deploy` identity exists).
+Repository variables: `DEPLOY_ENABLED`, `OFFLINE_HOSTS`, `TAILNET_POLICY_ENABLED`, `INFRA_ENABLED`, `BUMP_ENABLED` (the `bump` workflow), `CACHE_PUSH_ENABLED` (the `cache` job of the deploy workflow runs once the `deploy` identity exists).
 
 The `deploy` branch has a ruleset (`deploy`): no updates, deletions or force pushes, except by deploy keys. The binary cache `cephalo` on nautilus was created on 2026-12-21 through attic's API, with an admin token made offline (`atticadm make-token`, one day) from the sops secret `secrets/nautilus/atticd.yaml`.
