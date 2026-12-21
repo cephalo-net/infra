@@ -15,7 +15,7 @@ echo "Actions: approval for all outside collaborators"
 gh api -X PUT "repos/${REPO}/actions/permissions/fork-pr-contributor-approval" \
   -f approval_policy=all_external_contributors >/dev/null
 
-for env in cuttlefish nautilus bigfin; do
+for env in deploy; do
   echo "Environment: ${env} (branches main and gh-readonly-queue/main/*)"
   gh api -X PUT "repos/${REPO}/environments/${env}" --input - >/dev/null <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
   existing=$(gh api "repos/${REPO}/environments/${env}/deployment-branch-policies" --jq '.branch_policies[].name')

@@ -192,7 +192,7 @@ Done by Claude from cuttlefish; repeat the same way for a new droplet.
    - `/var/lib/secrets/root-password-hash`: console root password (the password: `~/.config/cephalo/bigfin-root-password` on cuttlefish).
    - `/var/lib/cephalo-certs/<domain>/`: the TLS certificates copied from the karin droplet, used until DNS points to bigfin.
 3. `nix run github:nix-community/nixos-anywhere -- --flake .#bigfin --target-host root@<ip> -i ~/.ssh/cephalo-install --extra-files <dir>`.
-4. bigfin joins the tailnet as `tag:edge`. CI deploys it from the `bigfin` environment (`tag:ci-edge`).
+4. bigfin joins the tailnet as `tag:edge`. Its pull agent deploys it (docs/deployment.md).
 5. Data: `scripts/migrate-from-karin.sh <ip of a copy of the karin droplet made from a snapshot>`, once at install and again just before the DNS change. Needs the temporary tailnet rule that lets the servers log in to bigfin as root (removed after the move).
 6. After DNS points to bigfin: `cephalo.edge.certs = "acme"`, and remove the install rule for port 22 from `digitalocean/bigfin.tf`.
 
@@ -205,10 +205,7 @@ Every credential that CI or an agent uses. None is a long-lived secret unless th
 
 | Identity | Scope and tag | GitHub environment |
 | --- | --- | --- |
-| cuttlefish deploy | `auth_keys`, `tag:ci` | `cuttlefish` |
-| nautilus deploy | `auth_keys`, `tag:ci` | `nautilus` |
-| bigfin deploy | `auth_keys`, `tag:ci-edge` | `bigfin` |
-| CI (deployment v2; replaces the three above at the cutover) | `auth_keys`, `tag:ci` | `deploy` |
+| CI (the only CI identity) | `auth_keys`, `tag:ci` | `deploy` |
 | policy test | `policy_file:read` | `tailnet-policy-test` |
 | policy apply | `policy_file` (plus `services` until the owner removes it, issue 59) | `tailnet-policy` |
 
@@ -219,7 +216,6 @@ Other Tailscale credentials: the agents' read-only OAuth client (`devices:core:r
 
 | Environment | Branches | Variables | Secrets |
 | --- | --- | --- | --- |
-| `cuttlefish`, `nautilus`, `bigfin` | `main`, `gh-readonly-queue/main/*` | `TS_CLIENT_ID`, `TS_AUDIENCE` (that node's deploy identity) | none |
 | `deploy` | `main`, `gh-readonly-queue/main/*` | `TS_CLIENT_ID`, `TS_AUDIENCE` (the one CI identity, `tag:ci`; owner step C of issue 59) | `NIX_CACHE_SIGNING_KEY` (signs every path in the cache), `NIX_CACHE_ACCESS_KEY_ID` and `NIX_CACHE_SECRET_ACCESS_KEY` (the cache bucket's read-write key). The `deploy` branch is written with a 1-hour GitHub App token, the ruleset's only bypass |
 | `tailnet-policy-test` | all | `TS_POLICY_CLIENT_ID`, `TS_POLICY_AUDIENCE` | none |
 | `tailnet-policy` | `main` | `TS_POLICY_CLIENT_ID`, `TS_POLICY_AUDIENCE` | none |

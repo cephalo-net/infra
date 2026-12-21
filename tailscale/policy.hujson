@@ -4,17 +4,15 @@
 // Design: docs/operator-layer.md, docs/authorization.md.
 //
 // Trust: the servers (tag:server) reach the public edge; the edge reaches nothing.
-// bigfin (tag:edge) is the public edge. CI runners join as tag:ci (servers) or tag:ci-edge (edge).
+// bigfin (tag:edge) is the public edge. CI runners join as tag:ci and only read the pull agents' status.
 {
 	"tagOwners": {
 		// cuttlefish and nautilus. Tagged nodes do not expire.
 		"tag:server": ["autogroup:admin"],
 		// bigfin: the public edge, a DigitalOcean droplet.
 		"tag:edge": ["autogroup:admin"],
-		// Ephemeral GitHub Actions runners of cephalo-net/infra that deploy the servers.
+		// Ephemeral GitHub Actions runners of cephalo-net/infra (environment deploy). No SSH: nodes pull.
 		"tag:ci": ["autogroup:admin"],
-		// Ephemeral GitHub Actions runners of cephalo-net/infra that deploy bigfin.
-		"tag:ci-edge": ["autogroup:admin"],
 	},
 
 	"grants": [
@@ -32,11 +30,8 @@
 		// already let your devices and the servers reach them (the OpenRouter proxy on nautilus:8090
 		// included); the edge and CI do not (tests below).
 
-		// infra CI reaches only SSH: tag:ci on the servers, tag:ci-edge on the edge.
-		{"src": ["tag:ci"], "dst": ["tag:server"], "ip": ["tcp:22"]},
-		{"src": ["tag:ci-edge"], "dst": ["tag:edge"], "ip": ["tcp:22"]},
-
-		// The pull agent's read-only status on every node (docs/deployment.md): CI reads it to follow a trial.
+		// CI reaches only the pull agent's read-only status on every node (docs/deployment.md), to follow a
+		// trial. It pushes to the cache over the internet and logs in to no node.
 		{"src": ["tag:ci"], "dst": ["tag:server", "tag:edge"], "ip": ["tcp:9990"]},
 
 	],
@@ -48,19 +43,6 @@
 			"src":    ["autogroup:member"],
 			"dst":    ["autogroup:self"],
 			"users":  ["autogroup:nonroot", "root"],
-		},
-		// Deploys: infra CI logs in as deploy, each tag on its own nodes.
-		{
-			"action": "accept",
-			"src":    ["tag:ci"],
-			"dst":    ["tag:server"],
-			"users":  ["deploy"],
-		},
-		{
-			"action": "accept",
-			"src":    ["tag:ci-edge"],
-			"dst":    ["tag:edge"],
-			"users":  ["deploy"],
 		},
 		// Daily work on the servers.
 		{
@@ -76,46 +58,39 @@
 			"dst":    ["tag:edge"],
 			"users":  ["autogroup:nonroot"],
 		},
-		// Emergency root access: sign in again each time.
+		// Everything else from your devices: root on any node (emergency access), and a normal user on the
+		// edge. Sign in again each time. peter on the servers matches the accept rule above first.
 		{
 			"action": "check",
 			"src":    ["autogroup:member"],
 			"dst":    ["tag:server", "tag:edge"],
-			"users":  ["root"],
-		},
-		// Your access to the edge as a normal user.
-		{
-			"action": "check",
-			"src":    ["autogroup:member"],
-			"dst":    ["tag:edge"],
-			"users":  ["autogroup:nonroot"],
+			"users":  ["root", "autogroup:nonroot"],
 		},
 	],
 
-	// Checked by Tailscale on every test and apply. A failing test blocks the apply.
+	// Checked by Tailscale on every test and apply. A failing test blocks the apply. One entry per row of
+	// the access matrix in docs/authorization.md.
 	"tests": [
 		{
-			"src":    "tag:ci",
-			"accept": ["tag:server:22", "tag:server:9990", "tag:edge:9990"],
-			"deny":   ["tag:server:443", "tag:edge:22", "tag:server:8090"],
+			// Your devices reach every port of every node.
+			"src":    "nikopoulospet@github",
+			"accept": ["tag:server:22", "tag:server:8070", "tag:server:8090", "tag:server:9990", "tag:edge:22", "tag:edge:80", "tag:edge:443", "tag:edge:9990"],
 		},
 		{
-			"src":    "tag:ci-edge",
-			"accept": ["tag:edge:22"],
-			"deny":   ["tag:edge:443", "tag:server:22", "tag:server:8090"],
-		},
-		{
+			// Servers reach each other and the edge.
 			"src":    "tag:server",
-			"accept": ["tag:edge:22", "tag:edge:443", "tag:server:8090"],
+			"accept": ["tag:server:22", "tag:server:8070", "tag:server:8090", "tag:server:9990", "tag:edge:22", "tag:edge:80", "tag:edge:443", "tag:edge:9990"],
 		},
 		{
 			// The public edge reaches no server port: not SSH, not the tailnet services, not the pull status.
 			"src":  "tag:edge",
-			"deny": ["tag:server:22", "tag:server:443", "tag:server:8070", "tag:server:8090", "tag:server:9990"],
+			"deny": ["tag:server:22", "tag:server:80", "tag:server:443", "tag:server:8070", "tag:server:8090", "tag:server:9990"],
 		},
 		{
-			"src":    "nikopoulospet@github",
-			"accept": ["tag:server:22", "tag:edge:22", "tag:edge:443", "tag:server:8070", "tag:server:8090"],
+			// CI reads the pull agents' status and nothing else: no SSH, no service.
+			"src":    "tag:ci",
+			"accept": ["tag:server:9990", "tag:edge:9990"],
+			"deny":   ["tag:server:22", "tag:edge:22", "tag:server:443", "tag:server:8070", "tag:server:8090", "tag:edge:80", "tag:edge:443"],
 		},
 	],
 	"sshTests": [
@@ -133,22 +108,28 @@
 			"check": ["root", "peter"],
 		},
 		{
+			// Servers log in to the edge as a normal user, never as root, and not to each other.
 			"src":    "tag:server",
 			"dst":    ["tag:edge"],
 			"accept": ["peter"],
 			"deny":   ["root"],
 		},
 		{
-			"src":    "tag:ci",
-			"dst":    ["tag:server"],
-			"accept": ["deploy"],
-			"deny":   ["root", "peter"],
+			"src":  "tag:server",
+			"dst":  ["tag:server"],
+			"deny": ["root", "peter"],
 		},
 		{
-			"src":    "tag:ci-edge",
-			"dst":    ["tag:edge"],
-			"accept": ["deploy"],
-			"deny":   ["root", "peter"],
+			// The edge logs in nowhere.
+			"src":  "tag:edge",
+			"dst":  ["tag:server"],
+			"deny": ["root", "peter"],
+		},
+		{
+			// CI has no SSH at all.
+			"src":  "tag:ci",
+			"dst":  ["tag:server", "tag:edge"],
+			"deny": ["root", "peter", "deploy"],
 		},
 	],
 }

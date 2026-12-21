@@ -63,7 +63,7 @@ Each goes directly into GitHub settings or a file on cuttlefish, never into a ch
 | Credential | Scope | Where |
 | --- | --- | --- |
 | Tailscale policy identities (2) | `policy_file:read`, `policy_file` | Environments `tailnet-policy-test`, `tailnet-policy` |
-| Tailscale deploy identity per node (3) | `auth_keys`; tag `tag:ci` (cuttlefish, nautilus) or `tag:ci-edge` (bigfin) | Environment `<node>` (branches `main` and `gh-readonly-queue/main/*`) |
+| Tailscale CI identity | `auth_keys`, tag `tag:ci` | Environment `deploy` (branches `main` and `gh-readonly-queue/main/*`) |
 | Tailscale read client | `devices:core:read`, `policy_file:read` | `~/.config/cephalo/tailscale` on cuttlefish |
 | Tailscale one-time key | Pre-approved, tag of the new node | On the new node, at install |
 | DigitalOcean tokens (2) | `cephalo-read`: read. `cephalo-admin`: full access | read: `infra-plan` and `~/.config/cephalo/digitalocean`. admin: `infra`, `infra-destroy` |

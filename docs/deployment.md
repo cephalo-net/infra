@@ -101,7 +101,7 @@ Non-canary nodes (cuttlefish) and canaries that were offline get the change only
 
 - One CI tag, `tag:ci`, from one federated identity bound to the GitHub environment `deploy` (`main` and `gh-readonly-queue/main/*`). It reaches only the cache port on nautilus and the status port on every node. No SSH.
 - bigfin (`tag:edge`) reaches the cache port on nautilus and nothing else on the servers.
-- Removed at the cutover: `tag:ci-edge`, the CI SSH rules and the `tcp:22` grants, the per-node identities and GitHub environments, the `deploy` user and its sudo rule, deploy-rs, `scripts/apply.sh` (its rule moves into the agent), `OFFLINE_HOSTS`.
+- Removed at the cutover (done): `tag:ci-edge`, the CI SSH rules and the `tcp:22` grants, the per-node identities and GitHub environments, the `deploy` user and its sudo rule, deploy-rs, `scripts/apply.sh` (its rule moves into the agent), `OFFLINE_HOSTS`.
 - The owner's access does not change, and the policy's `sshTests` protect it.
 
 ## Threat model
