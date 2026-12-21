@@ -15,6 +15,10 @@
 
   cephalo.gpu.generation = "pascal";
 
+  # The pull agent deploys nautilus (docs/deployment.md, cutover step 1). It is a canary: the merge queue
+  # tries server changes here through candidate pointers.
+  cephalo.pull.mode = "apply";
+
   # Shown at login. Proves a change reached the machine through the pipeline.
   users.motd = "nautilus: cephalo-net storage host. Configured by github.com/cephalo-net/infra, deployed through the merge queue.";
 
