@@ -97,7 +97,7 @@
 		{
 			"src":    "tag:ci",
 			"accept": ["tag:server:22", "tag:server:9990", "tag:edge:9990"],
-			"deny":   ["tag:server:443", "tag:edge:22", "tag:server:8090"],
+			"deny":   ["tag:server:443", "tag:edge:22", "tag:server:8090", "tag:server:18789"],
 		},
 		{
 			"src":    "tag:ci-edge",
@@ -111,11 +111,11 @@
 		{
 			// The public edge reaches no server port: not SSH, not the tailnet services, not the pull status.
 			"src":  "tag:edge",
-			"deny": ["tag:server:22", "tag:server:443", "tag:server:8070", "tag:server:8090", "tag:server:9990"],
+			"deny": ["tag:server:22", "tag:server:443", "tag:server:8070", "tag:server:8090", "tag:server:18789", "tag:server:9990"],
 		},
 		{
 			"src":    "nikopoulospet@github",
-			"accept": ["tag:server:22", "tag:edge:22", "tag:edge:443", "tag:server:8070", "tag:server:8090"],
+			"accept": ["tag:server:22", "tag:edge:22", "tag:edge:443", "tag:server:8070", "tag:server:8090", "tag:server:18789"],
 		},
 	],
 	"sshTests": [
