@@ -156,7 +156,8 @@ identities together: deploys fail between the two steps.
 
    **Tailscale Services** (2026-12-18, removed 2026-12-20): the policy apply identity was given the
    scope `services` for them. Tailnet services now use DNS records (docs/service-layer.md), so the
-   scope can be removed again, and the Services `svc:map` and `svc:openrouter` deleted in the console.
+   scope can be removed again. The Services `svc:map` and `svc:openrouter` were deleted by a one-off
+   workflow on 2026-12-21.
 3. **Tailscale: agent's read-only client.** An OAuth client with `devices:core:read` and
    `policy_file:read`. On cuttlefish, as peter:
    `install -m 600 /dev/stdin ~/.config/cephalo/tailscale <<< "<client id>:<secret>"`.
