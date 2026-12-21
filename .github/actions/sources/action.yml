@@ -19,7 +19,7 @@ runs:
         app-id: ${{ inputs.app-id }}
         private-key: ${{ inputs.private-key }}
         owner: cephalo-net
-        repositories: karin.ink,wedding,nikopoulos.xyz,freshrss,cephalo-hello,cephalo-map,openrouter-proxy
+        repositories: karin.ink,wedding,nikopoulos.xyz,freshrss,cephalo-hello,cephalo-map,openrouter-proxy,openclaw
         permission-contents: read
     - shell: bash
       env:
