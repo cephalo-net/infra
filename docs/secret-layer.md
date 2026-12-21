@@ -46,7 +46,7 @@ The last row is the limit of this design. A merged change runs as root, so it ca
 | Login state | `~/.claude`, `~/.config/gh` | Home directory | Settings and history: problem 6. The Claude login itself: never copied, log in again on each machine |
 | One-time install key | Tailscale auth key | Made at install, used once | None |
 | Operator credential | Tailscale admin credentials, the admin age key | Password manager | Password manager |
-| CI operator credential | DigitalOcean tokens and Spaces keys, `SERVICE_READ_TOKEN` ([authorization.md](authorization.md)) | GitHub environment or repository secrets, scoped to what the pipeline does | None. Make a new one |
+| CI operator credential | DigitalOcean tokens and Spaces keys, the GitHub App key ([authorization.md](authorization.md)) | GitHub environment or repository secrets, scoped to what the pipeline does | None. Make a new one |
 | Agent read-only credential | Claude's read-only Tailscale client and DigitalOcean token | `~/.config/cephalo/` on cuttlefish (mode 600) | None. Make a new one |
 
 A login that renews or rewrites itself is state and cannot be a deployed secret: the host would change its copy, and the next deploy would put the old one back.

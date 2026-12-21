@@ -36,7 +36,7 @@ cephalo.services.karin-ink = {
 | 1 | Push to a service repository | The owner, collaborators, Claude | Write that repository | Their GitHub accounts |
 | 2 | Service repository CI (build, tests) | `GITHUB_TOKEN` | Read its own repository | None stored |
 | 3 | Version bump | `cephalo-bump` timer on cuttlefish, as `peter` | Every few minutes: compare each service repository's `main` with `flake.lock`; open a pull request with auto-merge (`open-pr`) that changes only that input | `peter`'s `gh` login on cuttlefish |
-| 4 | `check` | `GITHUB_TOKEN` + `SERVICE_KEYS` (one read-only deploy key per service repository) | Evaluate the configuration, including private service flakes. Check the grants. A pull request from a `bump/` branch may change only `flake.lock` entries of service inputs | `SERVICE_READ_TOKEN`: fine-grained token, contents read on the service repositories only. Repository secret |
+| 4 | `check` | `GITHUB_TOKEN` + a GitHub App token (1 hour, contents read on the service repositories only) | Evaluate the configuration, including private service flakes. Check the grants. A pull request from a `bump/` branch may change only `flake.lock` entries of service inputs | The App's private key: repository secrets `APP_ID`, `APP_PRIVATE_KEY` |
 | 5 | Merge queue | GitHub ruleset | Merge only after `check` and `trial`. No bypass, admins included | Repository settings |
 | 6 | `trial`, `deploy` for node X | GitHub OIDC → Tailscale federated identity for node X | Tailscale SSH as `deploy`, port 22: `tag:ci` (environments cuttlefish, nautilus) reaches the servers, `tag:ci-edge` (environment bigfin) reaches the edge | None stored. The identity trusts only environment X |
 | 7 | Activation | `deploy`, then root on node X | Switch the system | sudo rule on the node |
@@ -68,5 +68,5 @@ Each goes directly into GitHub settings or a file on cuttlefish, never into a ch
 | Tailscale one-time key | Pre-approved, tag of the new node | On the new node, at install |
 | DigitalOcean tokens (2) | `cephalo-read`: read. `cephalo-admin`: full access | read: `infra-plan` and `~/.config/cephalo/digitalocean`. admin: `infra`, `infra-destroy` |
 | Spaces keys (2) | State bucket only: read, read-write | `infra-plan`; `infra` and `infra-destroy` |
-| Service deploy keys | Read-only deploy key per service repository, made by Claude (no owner action) | `SERVICE_KEYS` repository secret; `~/.ssh/cephalo-deploy` on cuttlefish and on nautilus (the CI set, rotated 2026-12-20; the older keys on cuttlefish stay valid) |
+| GitHub App (`cephalo-net`) | Contents read and write, pull requests read and write; installed on `infra` and the service repositories. Jobs mint 1-hour tokens narrowed per job | Repository secrets `APP_ID`, `APP_PRIVATE_KEY`. No deploy keys on the service repositories |
 | sops admin key | Post-quantum age key | Private part in the owner's password manager; public part in `.sops.yaml` |

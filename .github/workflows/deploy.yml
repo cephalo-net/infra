@@ -10,11 +10,6 @@ on:
 permissions:
   contents: read
 
-env:
-  SERVICE_KEYS: ${{ secrets.SERVICE_KEYS }}
-  # Authenticated calls to the GitHub API (its SSH host keys): unauthenticated runners get rate-limited.
-  GITHUB_TOKEN: ${{ github.token }}
-
 jobs:
   hosts:
     if: vars.DEPLOY_ENABLED == 'true'
@@ -26,7 +21,10 @@ jobs:
         with:
           fetch-depth: 2
       - uses: cachix/install-nix-action@v31
-      - run: scripts/service-keys.sh
+      - uses: ./.github/actions/sources
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - id: diff
         env:
           # Nodes known to be down, and nodes the pull agent deploys (PULL_NODES): not deployed over SSH.
@@ -61,7 +59,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
-      - run: scripts/service-keys.sh
+      - uses: ./.github/actions/sources
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
@@ -95,7 +96,10 @@ jobs:
         with:
           extra_nix_config: |
             trusted-users = root runner
-      - run: scripts/service-keys.sh
+      - uses: ./.github/actions/sources
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}

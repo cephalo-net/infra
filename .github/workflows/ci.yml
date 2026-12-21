@@ -11,12 +11,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Read-only deploy keys for the private service repositories (flake inputs), as one JSON object.
-  SERVICE_KEYS: ${{ secrets.SERVICE_KEYS }}
-  # Authenticated calls to the GitHub API (its SSH host keys): unauthenticated runners get rate-limited.
-  GITHUB_TOKEN: ${{ github.token }}
-
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -35,8 +29,11 @@ jobs:
           extra_nix_config: |
             system-features = nixos-test benchmark big-parallel kvm
 
-      - name: Read access to the service repositories
-        run: scripts/service-keys.sh
+      - name: Read access to the service repositories (GitHub App token)
+        uses: ./.github/actions/sources
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       - name: nix flake check (evaluation, grants, VM lockout test)
         run: nix flake check -L
@@ -71,7 +68,10 @@ jobs:
           ref: main
           path: main
       - uses: cachix/install-nix-action@v31
-      - run: scripts/service-keys.sh
+      - uses: ./.github/actions/sources
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - id: diff
         env:
           # Nodes known to be down, and nodes the pull agent deploys (PULL_NODES, tried through candidates
@@ -106,7 +106,10 @@ jobs:
           path: main
 
       - uses: cachix/install-nix-action@v31
-      - run: scripts/service-keys.sh
+      - uses: ./.github/actions/sources
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       - uses: tailscale/github-action@v4
         with:
@@ -150,7 +153,10 @@ jobs:
         with:
           ref: main
       - uses: cachix/install-nix-action@v31
-      - run: scripts/service-keys.sh
+      - uses: ./.github/actions/sources
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
@@ -184,7 +190,10 @@ jobs:
         with:
           extra_nix_config: |
             trusted-users = root runner
-      - run: scripts/service-keys.sh
+      - uses: ./.github/actions/sources
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
