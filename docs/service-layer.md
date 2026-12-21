@@ -54,7 +54,7 @@ The flake gives data, never a NixOS module. The service layer reads the definiti
 
 | From | It builds |
 | --- | --- |
-| `kind` | `static`: files served by nginx (public) or a small static server (tailnet). `exec`: a systemd unit. `container`: a Podman unit, allowed only for images without a Nix package |
+| `kind` | `static`: files served by nginx (public) or a small static server (tailnet). `exec`: a systemd unit. `container`: a Podman unit, for images without a Nix package, or whose Nix package cannot be used: not in any binary cache (nixpkgs marks it insecure, so Hydra does not build it) and too heavy to build on our nodes, as for OpenClaw |
 | Every service | Its own user, `StateDirectory`, `Restart=always` with start limits, the sandbox defaults (`ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`), resource limits |
 | `expose.level = "tailnet"` | `tailscale serve` on the node's Tailscale IP to the service on 127.0.0.1 (exec and container only) |
 | `expose.level = "public"` | An nginx virtual host with ACME, the routes and the upload limit. Allowed only on a node with the public-edge role (bigfin). DNS records are OpenTofu code in `digitalocean/` |
