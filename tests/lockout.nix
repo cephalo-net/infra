@@ -66,6 +66,16 @@ pkgs.testers.runNixOSTest {
         status = json.loads(machine.succeed("curl -sf http://127.0.0.1:9990/status.json"))
         assert status["mode"] == "dry-run" and status["state"] == "unreachable", status
 
+    with subtest("Ident names the service that owns a connection"):
+        machine.succeed("systemd-run --unit=ident-client bash -c 'exec 5<>/dev/tcp/127.0.0.1/9990; /run/current-system/sw/bin/sleep 600'")
+        port = machine.wait_until_succeeds("ss -Htn state established 'dport = :9990' | awk '{print $3}' | grep -o '[0-9]*$'", timeout=60).strip()
+        assert port.isdigit() and int(port) > 0, port
+        ask = "exec 5<>/dev/tcp/127.0.0.1/113; printf '%s , 9990\\r\\n' {} >&5; timeout 10 cat <&5"
+        answer = machine.succeed("bash -c \"" + ask.format(port) + "\"")
+        assert answer.strip().endswith(": USERID : UNIX : ident-client"), answer
+        answer = machine.succeed("bash -c \"" + ask.format(1) + "\"")
+        assert "ERROR : NO-USER" in answer, answer
+
     with subtest("peter may pause and resume the pull agent, and nothing else"):
         machine.succeed("su peter -s /bin/sh -c 'systemctl stop cephalo-pull.timer'")
         machine.succeed("su peter -s /bin/sh -c 'systemctl start cephalo-pull.timer'")
