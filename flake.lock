@@ -195,11 +195,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797818710,
-        "narHash": "sha256-w1i9J5/0zDNgTcZ0VsvkSG/hjV5RuuOvWMud6ufvicc=",
+        "lastModified": 1797972066,
+        "narHash": "sha256-1lcrGqLAvq77Gr7Mshmi6Fxhe8XKLTX2VGHBkwgaiso=",
         "owner": "cephalo-net",
         "repo": "openrouter-proxy",
-        "rev": "a8fa99f0aee9bb90752b09e5a02bb4651ca6358e",
+        "rev": "13008301d4284d60514d73aef6dece44e8923aa7",
         "type": "github"
       },
       "original": {
