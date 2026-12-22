@@ -74,7 +74,7 @@ A NixOS module (`modules/pull.nix`) on every node. A root service, started at bo
 
 1. **Read the pointer.** `git fetch --depth 1` of the `deploy` branch over HTTPS (public, no credential, no API rate limit). The target is the candidate if there is one that has not expired and has not failed here; otherwise the release.
 2. **Copy.** If the target differs from the running system: `nix-store --realise <storePath>` from the cache. The signature must match the cache key; nothing is built on the node.
-3. **Apply.** The rule of `scripts/apply.sh`: compare `initrd`, `kernel` and `kernel-modules` with `/run/booted-system`.
+3. **Apply.** The rule of the old `scripts/apply.sh` (and of NixOS `system.autoUpgrade`): compare `initrd`, `kernel` and `kernel-modules` with `/run/booted-system`.
    - Same: set the system profile and run `switch-to-configuration switch`. The agent's own unit has `restartIfChanged = false`, so the switch does not stop it.
    - Different: set the profile, `switch-to-configuration boot`, then on systemd-boot keep the old entry as the default and `bootctl set-oneshot` the new one (on GRUB, the new one becomes the default), and reboot. The agent writes its state first, and finishes the job at the next boot.
 4. **Health** (`cephalo-node-health`), for up to 3 minutes: no failed system unit, Tailscale running, the `deploy` branch still reachable, `cephalo-health` (every hosted service), and `nvidia-smi` where there is a GPU.
@@ -99,8 +99,8 @@ Non-canary nodes (cuttlefish) and canaries that were offline get the change only
 
 ## Tailnet and identities
 
-- One CI tag, `tag:ci`, from one federated identity bound to the GitHub environment `deploy` (`main` and `gh-readonly-queue/main/*`). It reaches only the cache port on nautilus and the status port on every node. No SSH.
-- bigfin (`tag:edge`) reaches the cache port on nautilus and nothing else on the servers.
+- One CI tag, `tag:ci`, from one federated identity bound to the GitHub environment `deploy` (`main` and `gh-readonly-queue/main/*`). It reaches only the status port (9990) on every node. No SSH. The cache is a Spaces bucket, reached over the internet.
+- bigfin (`tag:edge`) reaches nothing on the tailnet; it reads the cache bucket over the internet with its read key.
 - Removed at the cutover (done): `tag:ci-edge`, the CI SSH rules and the `tcp:22` grants, the per-node identities and GitHub environments, the `deploy` user and its sudo rule, deploy-rs, `scripts/apply.sh` (its rule moves into the agent), `OFFLINE_HOSTS`.
 - The owner's access does not change, and the policy's `sshTests` protect it.
 

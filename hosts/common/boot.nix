@@ -1,4 +1,4 @@
-# Boot setup for the one-time boot used by reboot changes (see scripts/apply.sh).
+# Boot setup for the one-time boot used by reboot changes (the pull agent, modules/pull.nix).
 { ... }:
 {
   boot.loader.systemd-boot = {
