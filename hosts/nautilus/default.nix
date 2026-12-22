@@ -11,6 +11,16 @@
   ];
 
   networking.hostName = "nautilus";
+
+  # THROWAWAY (#60 demonstration 5), never to merge: a unit that always fails, so the health check on
+  # the canary fails and the node rolls back by itself.
+  systemd.services.cephalo-demo-must-fail = {
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "/run/current-system/sw/bin/false";
+    };
+  };
   system.stateVersion = "26.11";
 
   cephalo.gpu.generation = "pascal";
