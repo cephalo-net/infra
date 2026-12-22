@@ -2,3 +2,128 @@
 # its agent's decisions, or by hand. One section per "pname-version", so a new version is checked again;
 # one comment per CVE, starting with its id ("UNFIXED:" marks a real one with no fix yet). Every section
 # ends (`until`) within 30 days, so each triage comes back for review.
+
+["avahi-0.8"]
+cve = [
+  "CVE-2021-26720",
+]
+comment = [
+  "CVE-2021-26720: The vulnerable file avahi-daemon-check-dns.sh is Debian packaging, executed as root via /etc/network/if-up.d/; the description states it only affects the packaging for Debian GNU/Linux, not the upstream Avahi product. nixpkgs builds the upstream avahi release tarball with --with-distro=none and ships no such if-up script (no if-up.d or check-dns file exists in the nixpkgs avahi package).",
+]
+until = "2027-01-21"
+
+["brotli-1.2.1"]
+cve = [
+  "CVE-2026-111497",
+]
+comment = [
+  "CVE-2026-111497: The affected range in the description is 1.0.3 through 1.2.0, and 1.2.1 is listed there as a fixed version; both channels ship brotli 1.2.1, which is outside the range. (The e230f47 patch nixpkgs applies is only a LoongArch64/IA64 build fix, per its comment in package.nix.)",
+]
+until = "2027-01-21"
+
+["cjson-1.7.19"]
+cve = [
+  "CVE-2026-16554",
+  "CVE-2026-67215",
+]
+comment = [
+  "CVE-2026-16554: The integer overflow relies on a 32-bit size_t in print_string_ptr() and, per the description, affects cJSON only on 32-bit platforms. The two nodes that run cjson (cuttlefish, nautilus) are x86_64-linux (hosts/*/hardware.nix set nixpkgs.hostPlatform = \"x86_64-linux\"), where size_t is 64-bit and the described wrap-around cannot occur.",
+  "CVE-2026-67215: UNFIXED: cJSON 1.7.19 is within the affected range (\"through 1.7.19\") and neither channel has a patch or a newer version. The nixpkgs package.nix passes no cmake flag that would disable the cJSON_Utils code (no ENABLE_CJSON_UTILS or similar), and I cannot tell from the nixpkgs source which service on cuttlefish/nautilus links cjson or whether it ever feeds cJSONUtils_ApplyPatches an untrusted JSON Patch; that is what is missing.",
+]
+until = "2027-01-21"
+
+["git-2.56.1"]
+cve = [
+  "CVE-2022-30947",
+  "CVE-2022-36882",
+  "CVE-2022-36883",
+]
+comment = [
+  "CVE-2022-30947: The CVE is a missing permission check in the Jenkins Git Plugin 4.11.1 and earlier, not in git itself.",
+  "CVE-2022-36882: The CVE is a CSRF vulnerability in the Jenkins Git Plugin 4.11.3 and earlier, not in git itself.",
+  "CVE-2022-36883: The CVE is a missing permission check in the Jenkins Git Plugin 4.11.3 and earlier, not in git itself.",
+]
+until = "2027-01-21"
+
+["glibc-2.44-79"]
+cve = [
+  "CVE-2026-5435",
+]
+comment = [
+  "CVE-2026-5435: UNFIXED: The ns_printrrf/ns_printrr/fp_nquery out-of-bounds write affects glibc \"version 2.2 and newer\", which includes 2.44. The nixpkgs glibc patches are build/locale fixes plus 2.44-master.patch, whose backported commit list touches no resolv/ns_print.c (the only resolv change in it is the CVE-2026-8674 fix in resolv_conf.c), so this CVE is not fixed in stable; unstable is also 2.44.",
+]
+until = "2027-01-21"
+
+["libsndfile-1.2.2"]
+cve = [
+  "CVE-2025-52194",
+  "CVE-2026-37555",
+]
+comment = [
+  "CVE-2025-52194: UNFIXED: The IRCAM header overflow is real in the installed 1.2.2 (\"1.2.2 and potentially earlier\"). The nixpkgs patches are a gcc15 build fix, CVE-2024-50612 (vorbis_analysis_wrote), and the IMA ADPCM integer overflows (CVE-2022-33065 / CVE-2026-37555); none touches the ircam_read_header path in src/ircam.c, and unstable also ships 1.2.2.",
+  "CVE-2026-37555: nixpkgs stable applies CVE-2026-37555.patch (backport of upstream commit cdadf9a65f...), whose package comment states it fixes exactly the WAV and close paths that the description reports as unfixed.",
+]
+until = "2027-01-21"
+
+["libssh2-1.11.1"]
+cve = [
+  "CVE-2026-55200",
+  "CVE-2026-58050",
+  "CVE-2026-66032",
+  "CVE-2026-66033",
+  "CVE-2026-66034",
+  "CVE-2026-66035",
+  "CVE-2026-7598",
+]
+comment = [
+  "CVE-2026-55200: nixpkgs stable applies CVE-2026-55200.patch, a backport of upstream commit 97acf3dfda80..., the fix commit named in the description for the ssh2_transport_read() out-of-bounds write.",
+  "CVE-2026-58050: nixpkgs stable applies CVE-2026-58050.patch (backport of upstream commit 3449752... per the package comment) for the publickey-subsystem attribute-count overflow, which is the vulnerability described.",
+  "CVE-2026-66032: nixpkgs stable applies CVE-2026-66032.patch, a backport of upstream libssh2 commit 5e4776146552..., which is exactly the fix commit the description names for the sftp_open() double-free.",
+  "CVE-2026-66033: nixpkgs stable applies CVE-2026-66033.patch, a backport of upstream commit a2ed82d40964..., the fix commit named in the description for the ssh2_cipher_crypt() underflow.",
+  "CVE-2026-66034: nixpkgs stable applies CVE-2026-66034.patch, a backport of upstream commit a13bb6c773f0..., the fix commit named in the description for the publickey subsystem out-of-bounds read.",
+  "CVE-2026-66035: nixpkgs stable applies CVE-2026-66035.patch, a backport of upstream commit 42e33d81577e..., the fix commit named in the description for the fullpacket() ETM heap overflow.",
+  "CVE-2026-7598: nixpkgs stable applies CVE-2026-7598.patch, which adds the UINT32_MAX bounds checks in src/userauth.c (userauth_list/userauth_password) and rewrote the username_len + password_len + 44 overflow check; the patch carries the upstream commit 256d04b60d80... named in the description as the fix.",
+]
+until = "2027-01-21"
+
+["orc-0.4.44"]
+cve = [
+  "CVE-2025-47436",
+]
+comment = [
+  "CVE-2025-47436: The CVE is in Apache ORC, a C++ data-warehouse library with versions 1.8.x/1.9.x/2.x. The nixpkgs package 'orc' is GStreamer's Oil Runtime Compiler (package.nix: description \"Oil Runtime Compiler\", source gitlab.freedesktop.org/gstreamer/orc, CPE vendor gstreamer), a different product that only shares the name.",
+]
+until = "2027-01-21"
+
+["sqlite-3.54.1"]
+cve = [
+  "CVE-2026-119586",
+]
+comment = [
+  "CVE-2026-119586: nixpkgs stable applies four backports explicitly commented \"CVE-2026-119586, backported by openSUSE\" (sqlite-3.54.1-CVE-2026-119586-recover-strip-trailing-sql.patch, -recover-safe-mode.patch, -safe-mode-hardening.patch, -dump-recover-hardening.patch), which harden the .recover output the injection uses.",
+]
+until = "2027-01-21"
+
+["unbound-1.26.2"]
+cve = [
+  "CVE-2026-129515",
+  "CVE-2026-131913",
+  "CVE-2026-133557",
+  "CVE-2026-133569",
+]
+comment = [
+  "CVE-2026-129515: UNFIXED: Unbound is affected \"up to and including version 1.26.2\" with no DoQ requirement, and the only patch nixpkgs applies is a SWIG 4.5 pythonmod build fix (93a56205...diff, applied with includes = [ \"pythonmod/*\" ]), not this CVE; unstable also ships 1.26.2. No node runs the unbound daemon (no services.unbound in infra/), but unbound is in every node's runtime closure, so a linked libunbound resolving attacker-influenced zones cannot be ruled out.",
+  "CVE-2026-131913: The crash needs an active DoQ listener and Unbound compiled with --with-libngtcp2 (per the description). nixpkgs' unbound package.nix defaults withDoQ to false, so DoQ support is not compiled in, and no node runs the unbound daemon or configures a quic-port (no services.unbound anywhere in infra/).",
+  "CVE-2026-133557: The DoQ use-after-free needs Unbound compiled with --with-libngtcp2 and a quic-port on a listening interface (per the description). nixpkgs builds unbound with withDoQ defaulting to false, so --with-libngtcp2 is never passed, and no node runs the unbound daemon at all: there is no services.unbound anywhere in infra/.",
+  "CVE-2026-133569: Same requirements as the other DoQ CVEs: --with-libngtcp2 at build time and a configured quic-port. nixpkgs' unbound package.nix defaults withDoQ to false (no DoQ support compiled in), and infra/ enables no unbound service on any node, so no DoQ listener exists.",
+]
+until = "2027-01-21"
+
+["zlib-1.4"]
+cve = [
+  "CVE-2026-27820",
+]
+comment = [
+  "CVE-2026-27820: The description is explicit that this is the Ruby gem 'zlib', a Ruby interface to the compression library, with affected versions 3.0.0-3.2.1 (gem versions, fixed in 3.2.3). The installed package is the C zlib library, version 1.4, a different product.",
+]
+until = "2027-01-21"
