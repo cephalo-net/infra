@@ -14,7 +14,10 @@ in
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
-    extraSpecialArgs = { inherit pkgs-unstable; };
+    extraSpecialArgs = {
+      inherit pkgs-unstable;
+      inherit (inputs.cephalo-cve.packages.${pkgs.stdenv.hostPlatform.system}) cephalo-cve;
+    };
     users.peter = import ../home/peter.nix;
   };
 

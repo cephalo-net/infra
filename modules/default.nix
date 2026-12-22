@@ -9,5 +9,6 @@
     ./services.nix
     ./cache.nix
     ./pull.nix
+    ../security/overrides.nix # CVE fixes from nixos-unstable (docs/cve.md)
   ];
 }

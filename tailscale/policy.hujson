@@ -81,23 +81,23 @@
 		{
 			// Your devices reach every port of every node.
 			"src":    "nikopoulospet@github",
-			"accept": ["tag:server:22", "tag:server:8070", "tag:server:8090", "tag:server:9990", "tag:edge:22", "tag:edge:80", "tag:edge:443", "tag:edge:9990"],
+			"accept": ["tag:server:22", "tag:server:8070", "tag:server:8071", "tag:server:8090", "tag:server:9990", "tag:edge:22", "tag:edge:80", "tag:edge:443", "tag:edge:9990"],
 		},
 		{
 			// Servers reach each other and the edge.
 			"src":    "tag:server",
-			"accept": ["tag:server:22", "tag:server:8070", "tag:server:8090", "tag:server:9990", "tag:edge:22", "tag:edge:80", "tag:edge:443", "tag:edge:9990"],
+			"accept": ["tag:server:22", "tag:server:8070", "tag:server:8071", "tag:server:8090", "tag:server:9990", "tag:edge:22", "tag:edge:80", "tag:edge:443", "tag:edge:9990"],
 		},
 		{
 			// The public edge reaches no server port: not SSH, not the tailnet services, not the pull status.
 			"src":  "tag:edge",
-			"deny": ["tag:server:22", "tag:server:80", "tag:server:443", "tag:server:8070", "tag:server:8090", "tag:server:9990"],
+			"deny": ["tag:server:22", "tag:server:80", "tag:server:443", "tag:server:8070", "tag:server:8071", "tag:server:8090", "tag:server:9990"],
 		},
 		{
 			// CI reads the pull agents' status and nothing else: no SSH, no service.
 			"src":    "tag:ci",
 			"accept": ["tag:server:9990", "tag:edge:9990"],
-			"deny":   ["tag:server:22", "tag:edge:22", "tag:server:443", "tag:server:8070", "tag:server:8090", "tag:edge:80", "tag:edge:443"],
+			"deny":   ["tag:server:22", "tag:edge:22", "tag:server:443", "tag:server:8070", "tag:server:8071", "tag:server:8090", "tag:edge:80", "tag:edge:443"],
 		},
 	],
 	"sshTests": [

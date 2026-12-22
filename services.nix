@@ -102,4 +102,15 @@
     dnsName = "openrouter"; # http://openrouter.cephalo.nikopoulos.xyz:8090/api/v1
     autoMerge = true;
   };
+
+  # The status page of cephalo-cve: every tracked CVE, its pull request and agent session (docs/cve.md).
+  # Reads public GitHub issues of this repository, so it needs no secret.
+  cephalo-cve-status = {
+    source = inputs.cephalo-cve;
+    node = "nautilus";
+    port = 8071;
+    grant.expose = "tailnet";
+    dnsName = "cve"; # http://cve.cephalo.nikopoulos.xyz:8071/
+    autoMerge = true;
+  };
 }

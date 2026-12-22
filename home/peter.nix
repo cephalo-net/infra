@@ -1,6 +1,7 @@
 # peter's tools, settings and user services. Changes go through pull requests
 # like the rest of the machine.
 {
+  cephalo-cve,
   lib,
   osConfig,
   pkgs,
@@ -9,22 +10,27 @@
 }:
 let
   claude-code = pkgs-unstable.claude-code;
+  # cephalo-cve runs on one node: next to the OpenRouter proxy, with peter's gh login (docs/cve.md).
+  runsCve = osConfig.networking.hostName == "nautilus";
 in
 {
   home.stateVersion = "26.11";
 
-  home.packages = with pkgs; [
-    claude-code
-    curl
-    fd
-    file
-    htop
-    jq
-    nvd
-    ripgrep
-    tree
-    unzip
-  ];
+  home.packages =
+    with pkgs;
+    [
+      claude-code
+      curl
+      fd
+      file
+      htop
+      jq
+      nvd
+      ripgrep
+      tree
+      unzip
+    ]
+    ++ lib.optional runsCve cephalo-cve;
 
   programs.bash = {
     enable = true;
@@ -90,5 +96,19 @@ in
     };
     Install.WantedBy = [ "default.target" ];
   };
-
+  # CVE detection and resolution, on demand, no timer (docs/cve.md): `systemctl --user start cephalo-cve`.
+  # Commits as the user above and opens the pull request with peter's gh login.
+  systemd.user.services.cephalo-cve = lib.mkIf runsCve {
+    Unit.Description = "Find CVEs on every node and open a pull request that resolves them";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${lib.getExe cephalo-cve} run";
+      Environment = [
+        "PATH=/etc/profiles/per-user/peter/bin:/run/current-system/sw/bin:/run/wrappers/bin"
+      ];
+      # Building and scanning three systems must not slow the services on this node's disk.
+      Nice = 10;
+      IOSchedulingClass = "idle";
+    };
+  };
 }

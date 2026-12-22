@@ -17,6 +17,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: A cve/ pull request changes only nixpkgs and security/ (docs/cve.md)
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'cve/')
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          bad=$(git diff --name-only "$BASE...HEAD" \
+            | grep -Ev '^(flake\.lock|security/vulnix-whitelist\.toml|security/overrides\.nix)$' || true)
+          if [[ -n "$bad" ]]; then
+            echo "A cve/ pull request may not change: $bad"
+            exit 1
+          fi
+          strip='del(.nodes.nixpkgs, .nodes["nixpkgs-unstable"])'
+          if ! diff <(git show "$(git merge-base "$BASE" HEAD):flake.lock" | jq -S "$strip") <(jq -S "$strip" flake.lock); then
+            echo "A cve/ pull request may update only nixpkgs and nixpkgs-unstable in flake.lock"
+            exit 1
+          fi
 
       - name: Enable KVM for the VM test
         run: |
