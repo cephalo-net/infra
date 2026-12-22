@@ -58,7 +58,7 @@ The flake gives data, never a NixOS module. The service layer reads the definiti
 | Every service | Its own user, `StateDirectory`, `Restart=always` with start limits, the sandbox defaults (`ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`), resource limits |
 | `expose.level = "tailnet"` | `tailscale serve` on the node's Tailscale IP to the service on 127.0.0.1 (exec and container only) |
 | `expose.level = "public"` | An nginx virtual host with ACME, the routes and the upload limit. Allowed only on a node with the public-edge role (bigfin). DNS records are OpenTofu code in `digitalocean/` |
-| `health` | An entry in `/etc/cephalo/services.json`. `health.sh` checks every entry during the trial |
+| `health` | An entry in `/etc/cephalo/services.json`. the pull agent's health check (`cephalo-node-health`) runs `cephalo-health`, which checks every entry, after each change |
 | `secrets` | `LoadCredential` from sops, read by the service from `$CREDENTIALS_DIRECTORY` |
 | `state.backup` | An entry that the backup pull on nautilus reads ([storage.md](storage.md)) |
 
@@ -79,7 +79,7 @@ Data that a service writes (a database, uploads) is state on its node, backed up
 - **Private service repositories** live in the `cephalo-net` organization; `flake.nix` names them `github:cephalo-net/<repo>`. CI reads them with a 1-hour GitHub App token (contents read on those repositories only), given to Nix as `access-tokens` (`.github/actions/sources`); locally, `access-tokens = github.com=<token>` in `NIX_CONFIG`. A new service repository is added to the App installation and to the list in `.github/actions/sources/action.yml`. Nodes never fetch sources (docs/deployment.md).
 - **Version bumps** come from the scheduled `bump` workflow (`scripts/bump.sh`), every 15 minutes, with GitHub App tokens, not from the service repositories: a push dispatch would need write access to this repository. No node takes part.
 - **TLS** on the edge: `cephalo.edge.certs = "seeded"` uses certificates copied into `/var/lib/cephalo-certs` (for a move, until DNS points to the new host); `"acme"` uses Let's Encrypt with HTTP-01.
-- **Health:** every node has `cephalo-health`, which checks each of its services; `scripts/health.sh` runs it in each trial.
+- **Health:** every node has `cephalo-health`, which checks each of its services; the pull agent runs it after each change, through `cephalo-node-health`, and rolls back if it fails.
 - **Services today:** karin-ink, karin-ink-directus, wedding, nikopoulos-xyz, freshrss and cephalo-hello, all on bigfin; cephalo-map and openrouter-proxy on nautilus (tailnet only).
 
 ### The architecture map

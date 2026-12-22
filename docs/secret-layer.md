@@ -262,7 +262,7 @@ On 2026-12-14, in a throwaway VM with fake secrets, sops 3.13.3, age 1.4.0 and p
 | `peter`, or the service user, reads `/run/secrets/...` directly | Refused. The file is root only, in memory |
 | A password hash is decrypted to `/run/secrets-for-users` | Works. A login with it was not tested |
 | Add or replace a secret with only public keys | Works |
-| Switch to a build on a host with the wrong key | The switch fails (exit code 2), which makes deploy-rs roll back. The previous secrets stay readable |
+| Switch to a build on a host with the wrong key | The switch fails (exit code 2), which makes the pull agent roll back. The previous secrets stay readable |
 
 Not tested: the rollback through the real pipeline, the Wi-Fi profile, and a real Claude token.
 

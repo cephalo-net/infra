@@ -25,7 +25,7 @@ each node's pull agent applies it. The design is in [docs/](docs/README.md); rea
 
 ## Layout
 
-- `hosts/<name>/`: one folder per machine (hardware, disk). cuttlefish is compute; nautilus is storage (backups, Nix cache, bulk data); bigfin is the public edge (DigitalOcean)
+- `hosts/<name>/`: one folder per machine (hardware, disk). cuttlefish is compute; nautilus is storage (backups, bulk data); bigfin is the public edge (DigitalOcean)
 - `services.nix`: hosted services: which node runs each one, its port and its grant. The services come from their own repositories (flake inputs)
 - `hosts/common/boot.nix`: systemd-boot, panic=10, watchdog, shared by all hosts
 - `modules/`: every node: base, access (users, sudo, Tailscale SSH), services (the service layer), cache (the binary cache: the Spaces bucket `cephalo-nix-cache`, no server; every node substitutes from it with a read key and trusts CI's signing key), pull (the pull agent `cephalo-pull`, docs/deployment.md). `modules/server.nix`: cuttlefish and nautilus only: gpu, user (home-manager). Models run through the shared OpenRouter proxy (`openrouter-proxy` in `services.nix`), not on the nodes
@@ -49,7 +49,9 @@ each node's pull agent applies it. The design is in [docs/](docs/README.md); rea
 
 <http://map.cephalo.nikopoulos.xyz:8070/> (also <http://nautilus.tail94370b.ts.net:8070/>) (tailnet only): the current topology, tailnet access and a change log of this repository's architecture; `/model.json` and `/changelog.json` for scripts. Service `cephalo-map` (docs/service-layer.md).
 
-## Logs and status on cuttlefish
+## Logs and status on a node
 
-- `journalctl -u <unit>` (peter is in systemd-journal)
+- `journalctl -u <unit>` (peter is in systemd-journal); `journalctl -u cephalo-pull` shows each pull
 - `nixos-version --configuration-revision` shows the deployed commit
+- `http://<node>.tail94370b.ts.net:9990/status.json`: the pull agent's state, current system and target
+- Pause a node's agent: `systemctl stop cephalo-pull.timer` (and `start` to resume); peter may do this

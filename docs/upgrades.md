@@ -16,7 +16,7 @@ These additions improve [configuration-management.md](configuration-management.m
 | Weekly version updates | `flake.lock` stays current without a request | A scheduled workflow | Custom, or a ready-made action |
 | Author check for agent pull requests | Agents other than Claude cannot deploy without your approval | A condition in the `trial` job, a GitHub environment with a reviewer | Built in (GitHub environments) |
 | Phone notifications | Push messages for failures and rollbacks | An ntfy topic and one step | Custom |
-| Binary cache | Builds run on GitHub, not on cuttlefish | A Cachix or attic cache, CI write access | Built in (Nix substituters) |
+| Binary cache | Builds run on GitHub, not on cuttlefish | A Cachix or attic cache, CI write access | Built in (Nix substituters). **Done 2026-12-21:** the Spaces bucket `cephalo-nix-cache` ([deployment.md](deployment.md)) |
 
 ## Details
 
@@ -56,4 +56,4 @@ A step at the end of each deploy job sends a message to an ntfy topic when a tri
 
 ### Binary cache
 
-With a Cachix or attic cache, GitHub-hosted runners can build the full system and push the result. cuttlefish then downloads it and does not build. This moves build load off cuttlefish. CUDA builds can exceed the disk and time of hosted runners, so test this first.
+**Done 2026-12-21** as part of deployment v2 ([deployment.md](deployment.md)): CI builds every node and pushes it to a Spaces bucket. The original idea: with a Cachix or attic cache, GitHub-hosted runners can build the full system and push the result. cuttlefish then downloads it and does not build. This moves build load off cuttlefish. CUDA builds can exceed the disk and time of hosted runners, so test this first.
