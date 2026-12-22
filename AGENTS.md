@@ -29,7 +29,7 @@ each node's pull agent applies it. The design is in [docs/](docs/README.md); rea
 - `services.nix`: hosted services: which node runs each one, its port and its grant. The services come from their own repositories (flake inputs)
 - `hosts/common/boot.nix`: systemd-boot, panic=10, watchdog, shared by all hosts
 - `modules/`: every node: base, access (users, sudo, Tailscale SSH), services (the service layer), cache (the binary cache: the Spaces bucket `cephalo-nix-cache`, no server; every node substitutes from it with a read key and trusts CI's signing key), pull (the pull agent `cephalo-pull`, docs/deployment.md), ident (which service owns a connection). `modules/server.nix`: cuttlefish and nautilus only: gpu, user (home-manager). Models run through the shared OpenRouter proxy (`openrouter-proxy` in `services.nix`), not on the nodes
-- `security/`: triaged CVEs (`vulnix-whitelist.toml`) and packages taken from nixos-unstable for a CVE fix (`overrides.nix`), written by `cephalo-cve` (docs/cve.md; start it on nautilus with `systemctl --user start cephalo-cve`)
+- `security/`: triaged CVEs (`vulnix-whitelist.toml`) and packages taken from nixos-unstable for a CVE fix (`overrides.nix`), written by `cephalo-cve` (docs/cve.md; a daily scan on nautilus posts issues; `cephalo-cve fix`, by hand, edits these files)
 - `secrets/`, `.sops.yaml`: secrets encrypted with sops (post-quantum age keys)
 - `home/peter.nix`: peter's tools and user services, including Claude Code remote control
 - `scripts/build-push.sh`, `scripts/pointer.sh`, `scripts/trial.sh`: build and push every node, write the release and candidate pointers, try a commit on the canaries (docs/deployment.md)

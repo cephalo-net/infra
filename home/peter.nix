@@ -96,10 +96,10 @@ in
     };
     Install.WantedBy = [ "default.target" ];
   };
-  # CVE detection and resolution, on demand, no timer (docs/cve.md): `systemctl --user start cephalo-cve`.
-  # Commits as the user above and opens the pull request with peter's gh login.
+  # Daily CVE scan (docs/cve.md): vulnix on every node, one issue per CVE with peter's gh login. No agent
+  # and no pull request; `cephalo-cve fix` does those and is only started by hand.
   systemd.user.services.cephalo-cve = lib.mkIf runsCve {
-    Unit.Description = "Find CVEs on every node and open a pull request that resolves them";
+    Unit.Description = "Scan every node for CVEs and post them as issues";
     Service = {
       Type = "oneshot";
       ExecStart = "${lib.getExe cephalo-cve} run";
@@ -108,7 +108,17 @@ in
       ];
       # Building and scanning three systems must not slow the services on this node's disk.
       Nice = 10;
-      IOSchedulingClass = "idle";
+      # Not "idle": on this busy disk the scan then hardly gets a turn.
+      IOSchedulingClass = "best-effort";
+      IOSchedulingPriority = 7;
     };
+  };
+  systemd.user.timers.cephalo-cve = lib.mkIf runsCve {
+    Unit.Description = "Daily CVE scan";
+    Timer = {
+      OnCalendar = "*-*-* 08:30:00 UTC";
+      Persistent = true; # the node was off: scan after it starts
+    };
+    Install.WantedBy = [ "timers.target" ];
   };
 }

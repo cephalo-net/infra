@@ -1,20 +1,23 @@
-# CVE detection and resolution
+# CVE detection
 
 Status: current (v1), built 2026-12-22. Started on cuttlefish on 2026-12-18, rebuilt for nautilus and OpenRouter after cuttlefish went down.
 
-[`cephalo-cve`](https://github.com/cephalo-net/cephalo-cve) finds known vulnerabilities (CVEs) in what every node runs, tracks each one as an issue in this repository, and opens a pull request that resolves them. The merge queue tries the pull request on the canaries, and it merges only if they pass. It runs on demand, not on a timer.
+[`cephalo-cve`](https://github.com/cephalo-net/cephalo-cve) finds known vulnerabilities (CVEs) in what every node runs and tracks each one as an issue in this repository. A daily scan on nautilus does this with a script around vulnix: no model, no pull request.
 
-- Start a run on nautilus: `systemctl --user start cephalo-cve`, or `cephalo-cve` in a shell or a Claude session. Log: `journalctl --user -u cephalo-cve`.
-- Try it without pushing anything: `CVE_DRY_RUN=1 cephalo-cve`.
+A second command, `cephalo-cve fix`, also updates nixpkgs, lets an agent triage what is left and opens a pull request. Nothing schedules it. The agent part will be designed again before it runs on its own.
+
+- The scan: every day at 08:30 UTC (user timer `cephalo-cve` in `home/peter.nix`). Start one now: `systemctl --user start cephalo-cve`. Log: `journalctl --user -u cephalo-cve`.
+- The fix step, by hand on nautilus: `cephalo-cve fix`.
+- Try it without pushing anything: `CVE_DRY_RUN=1 cephalo-cve` (or `… fix`).
 - Status page (tailnet only): <http://cve.cephalo.nikopoulos.xyz:8071/>.
 
 ## Flow
 
 ```mermaid
 flowchart TB
-  start["on demand on nautilus, as peter"] --> scan["scan main: every node's system,<br/>vulnix on the runtime closure;<br/>Dependabot alerts of the service repositories"]
+  start["daily timer on nautilus, as peter"] --> scan["scan main: every node's system,<br/>vulnix on the runtime closure;<br/>Dependabot alerts of the service repositories"]
   scan --> issues["one issue per CVE (label cve)"]
-  issues --> lock["update nixpkgs and nixpkgs-unstable,<br/>scan again"]
+  issues -. "only cephalo-cve fix, by hand" .-> lock["update nixpkgs and nixpkgs-unstable,<br/>scan again"]
   lock --> agent["agent: Claude Code on an OpenRouter model,<br/>in a sandbox; writes only decisions.json"]
   agent --> verify["cephalo-cve checks each decision<br/>and edits security/"]
   verify --> pr["cve/autofix pull request, auto-merge"]
@@ -37,7 +40,7 @@ flowchart TB
 
 ## Decisions and their limits
 
-The nixpkgs update comes first and needs no agent. For what is left, the agent decides per CVE: `false-positive`, `not-applicable`, `unfixed` or `override`. The harness, not the agent, applies the decisions:
+This is `cephalo-cve fix`. The nixpkgs update comes first and needs no agent. For what is left, the agent decides per CVE: `false-positive`, `not-applicable`, `unfixed` or `override`. The harness, not the agent, applies the decisions:
 
 - A decision about a CVE that is not in the scan, or without a reason, is dropped.
 - The first three become whitelist entries that end within 30 days. So a triage always comes back for review, and a new version of the package is checked again. `UNFIXED:` marks a real CVE without a fix; the status page shows it as triaged, with that reason.
@@ -48,5 +51,6 @@ The nixpkgs update comes first and needs no agent. For what is left, the agent d
 
 - **The agent reads untrusted text** (CVE descriptions from NVD), and its transcript is published as a gist. So it runs in a bubblewrap sandbox: no home directory, no credentials, no shell and no web tool. It sees the findings, a copy of this public repository and the nixpkgs source, not the rest of `/nix/store`, which holds private service sources. It has the network only for the OpenRouter proxy on 127.0.0.1:8090.
 - The worst a prompt injection can do is a wrong decision: a real CVE hidden for at most 30 days, with the reason in the pull request, the issue and the status page.
-- The harness runs as `peter` and uses `peter`'s `gh` login to push `cve/autofix`, open the pull request and write the issues. It has no other credential.
+- The daily scan reads the same text, but only copies it, escaped, into the issues.
+- The harness runs as `peter` and uses `peter`'s `gh` login to write the issues and, in the fix step, to push `cve/autofix` and open the pull request. It has no other credential.
 - The issues and transcripts are public, like this repository: they list the open CVEs of the nodes.
