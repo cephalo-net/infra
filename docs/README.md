@@ -9,7 +9,7 @@
 | [operator-layer.md](operator-layer.md) | Current (v1). Tailnet policy and DigitalOcean as code, applied by CI; agents hold read-only credentials |
 | [storage.md](storage.md) | Proposed. nautilus as the storage host: backups (pulled from karin, copied off site), Nix binary cache, bulk data |
 | [authorization.md](authorization.md) | Proposed. Grants for services, credentials for each pipeline step, the identities and what the owner provides |
-| [cve.md](cve.md) | Current (v1). CVE detection and resolution on demand: vulnix and Dependabot alerts, one issue per CVE, a sandboxed agent on an OpenRouter model, a pull request with auto-merge, a status page |
+| [cve.md](cve.md) | Current (v1). Daily CVE scan: vulnix and Dependabot alerts, one issue per CVE, a status page. By hand: a sandboxed agent that triages the rest and a pull request |
 | [upgrades.md](upgrades.md) | Backlog. Additions that are worth it, but not needed for v1 |
 | [design-backlog.md](design-backlog.md) | Open. Machine roles, and the design problems still to solve, in order |
 | [history/2026-12-07-system-architecture.md](history/2026-12-07-system-architecture.md) | Superseded. The first full architecture |
@@ -127,3 +127,4 @@ Newest last. Each entry: what was decided, and why.
 | 2026-12-22 | The CVE agent runs in a sandbox without credentials, home directory or shell and only writes a list of decisions; the harness checks and applies each one | It reads text from the internet and its transcript is public. The first design let it read files as `peter`, the `gh` login included, and edit the repository |
 | 2026-12-22 | A tailnet service may set `expose.proxyProtocol`: `tailscale serve` then passes the client's address in a PROXY v1 line. `openrouter-proxy` uses it to count requests and cost per caller | The owner wants usage per service without changes in the services. TCP forwarding hid the client, and `--http`, which adds identity headers, does not answer the DNS names |
 | 2026-12-22 | Every node answers which systemd service owns a connection (ident, RFC 1413, `modules/ident.nix`, port 113 on the tailnet). `openrouter-proxy` uses it to name callers `<node>-<service>` | Only the client's own kernel knows the service behind a connection. The socket's cgroup names the unit, also for user services; the alternative, a key or header per service, needs changes in each one |
+| 2026-12-22 | The CVE scan runs daily at 08:30 UTC and only posts issues. The nixpkgs update, the agent and the pull request move to `cephalo-cve fix`, which nothing schedules | Owner's choice: a deterministic scan at regular intervals first; agent triage and fixes come later, with a stricter design |
