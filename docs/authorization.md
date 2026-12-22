@@ -51,7 +51,7 @@ The tailnet policy (`tailscale/policy.hujson`) allows exactly this, and its `tes
 
 | Source | Destination | Network (ports) | Tailscale SSH users | Policy tests |
 | --- | --- | --- | --- | --- |
-| Your devices (`autogroup:member`) | Everything | All | Servers: `peter` (accept), `root` (check). Edge: `root` and normal users (check). Your own devices: check | `tests` row 1; `sshTests` rows 1, 2 |
+| Your devices (`autogroup:member`) | Everything | All | Servers: `peter` (accept), `root` (check). Edge: `root` and normal users (check). Your own devices: check. Two check rules: one for normal users would make `peter` on the servers `check` | `tests` row 1; `sshTests` rows 1, 2 |
 | Servers (`tag:server`: cuttlefish, nautilus) | Your devices, the servers, the edge | All | Edge: normal users (accept), not `root`. Servers: none | `tests` row 2; `sshTests` rows 3, 4 |
 | Edge (`tag:edge`: bigfin) | Nothing on the tailnet | None (it reads the cache in Spaces over the internet) | None | `tests` row 3; `sshTests` row 5 |
 | CI (`tag:ci`, environment `deploy`) | Servers and edge | `tcp:9990` only (the pull agents' read-only status) | None | `tests` row 4; `sshTests` row 6 |
