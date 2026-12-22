@@ -1,6 +1,6 @@
 {
   "node": "nautilus",
-  "rev": "a59f1e151d940cc55256b653fd95ff856465aa8b",
-  "storePath": "/nix/store/wq1vy3ncq2zs67v18ysyw1drgsy01igx-nixos-system-nautilus-26.11.20261205.c8885d2",
-  "time": "2026-12-22T22:29:24Z"
+  "rev": "5ee8b10c2a2b3958727102a16dc6bb21ca9369ba",
+  "storePath": "/nix/store/b4rr73j3aj4zm5x6wzp1x31c4bwz5a49-nixos-system-nautilus-26.11.20261205.c8885d2",
+  "time": "2026-12-22T22:45:11Z"
 }
