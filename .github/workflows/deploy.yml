@@ -71,3 +71,16 @@ jobs:
             args+=(put "releases/$node.json" "$pointer" drop "candidates/$node.json" "$GITHUB_SHA")
           done
           scripts/pointer.sh "Release ${GITHUB_SHA:0:7}" "${args[@]}"
+
+  bump:
+    # A backstop for the bump workflow's schedule, which GitHub often skips (issue 59): look for service
+    # updates after every merge too. GITHUB_TOKEN may start a workflow_dispatch run; nothing else is given.
+    needs: release
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bump -R "$GITHUB_REPOSITORY"

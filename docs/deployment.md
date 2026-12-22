@@ -45,7 +45,7 @@ flowchart LR
 
 ## Bumps: a scheduled workflow
 
-The `bump` workflow runs on a schedule (every 15 minutes) and by hand. For each service input it compares the repository's `main` with `flake.lock`. For each one that moved, it pushes `bump/<name>` with only that input updated and opens a pull request with auto-merge, all with the App token. Pull requests made with an App token start workflows; the merge queue does the rest. No node takes part, so bumps work while any node is down. The `cephalo-bump` timer on cuttlefish is removed.
+The `bump` workflow runs on a schedule (every 15 minutes), after every merge to `main` (the deploy workflow dispatches it, because GitHub skips many scheduled runs), and by hand. For each service input it compares the repository's `main` with `flake.lock`. For each one that moved, it pushes `bump/<name>` with only that input updated and opens a pull request with auto-merge, all with the App token. Pull requests made with an App token start workflows; the merge queue does the rest. No node takes part, so bumps work while any node is down. The `cephalo-bump` timer on cuttlefish is removed.
 
 ## Builds and the binary cache
 
