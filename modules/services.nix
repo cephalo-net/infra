@@ -72,6 +72,7 @@ let
         routes = [ ];
         proxyRoot = false;
         maxUpload = null;
+        proxyProtocol = false;
       }
       // (def.expose or { });
       container = {
@@ -389,14 +390,24 @@ let
   # `tailscale serve --tcp` on the node's Tailscale IP, on the service's own port: tailscaled answers
   # that port inside its netstack, so it does not clash with the 127.0.0.1 listener. TCP, not --http:
   # the HTTP mode answers only the node's own host names, so the DNS name below would get a 404. The
-  # service sees connections from 127.0.0.1, without Tailscale identity headers.
+  # service sees connections from 127.0.0.1, without Tailscale identity headers. With
+  # expose.proxyProtocol, tailscaled first sends a PROXY (version 1) line with the client's address;
+  # the service must accept connections with and without it (health checks connect directly).
   # Plain HTTP: tailnet certificates are off, and WireGuard already encrypts the traffic.
   # Clients use the DNS name <dnsName>.cephalo.nikopoulos.xyz:<port> (services.nix), an A record to the
   # node's Tailscale IP made in digitalocean/ (scripts/tailnet-dns.sh), so a move changes no client.
   tailnetUrl = s: "http://${host}.${cfg.tailnet.domain}:${toString s.port}/";
 
   # The tailnet services, and the node's own infrastructure ports (the cache, the pull agent's status).
-  tailnetPorts = map (s: s.port) tailnetServices ++ cfg.tailnet.extraPorts;
+  tailnetPorts =
+    map (s: {
+      inherit (s) port;
+      inherit (s.expose) proxyProtocol;
+    }) tailnetServices
+    ++ map (port: {
+      inherit port;
+      proxyProtocol = false;
+    }) cfg.tailnet.extraPorts;
 
   tailnetServe = pkgs.writeShellApplication {
     name = "cephalo-tailnet-serve";
@@ -432,7 +443,8 @@ let
           tailscale serve reset
           ${concatStringsSep "\n" (
             map (
-              port: "tailscale serve --bg --tcp=${toString port} tcp://127.0.0.1:${toString port}"
+              { port, proxyProtocol }:
+              "tailscale serve --bg ${optionalString proxyProtocol "--proxy-protocol=1 "}--tcp=${toString port} tcp://127.0.0.1:${toString port}"
             ) tailnetPorts
           )}
           touch "$marker"
