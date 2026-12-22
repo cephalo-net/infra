@@ -58,13 +58,20 @@
 			"dst":    ["tag:edge"],
 			"users":  ["autogroup:nonroot"],
 		},
-		// Everything else from your devices: root on any node (emergency access), and a normal user on the
-		// edge. Sign in again each time. peter on the servers matches the accept rule above first.
+		// Emergency root access on any node, and a normal user on the edge: sign in again each time. Two
+		// rules, not one: a check rule for normal users on the servers would also make peter there `check`
+		// (Tailscale applies the check), which the sshTests forbid.
 		{
 			"action": "check",
 			"src":    ["autogroup:member"],
 			"dst":    ["tag:server", "tag:edge"],
-			"users":  ["root", "autogroup:nonroot"],
+			"users":  ["root"],
+		},
+		{
+			"action": "check",
+			"src":    ["autogroup:member"],
+			"dst":    ["tag:edge"],
+			"users":  ["autogroup:nonroot"],
 		},
 	],
 
