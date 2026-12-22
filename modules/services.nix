@@ -414,18 +414,24 @@ let
     runtimeInputs = [
       config.services.tailscale.package
       pkgs.coreutils
+      pkgs.jq
     ];
     text = ''
       # Makes `tailscale serve` match the tailnet services that services.nix places on this node.
       # A marker in the state directory records that this unit owns the serve config, so a node
       # that never had tailnet services keeps whatever it has.
       marker=/var/lib/cephalo-tailnet-serve/managed
-      # tailscaled may still be starting.
+      # At boot tailscaled answers before it has the tailnet's state, and then refuses a serve config
+      # ("netMap is nil"): wait until it is connected.
       wait_tailscaled() {
-        for _ in $(seq 30); do
-          if tailscale status --json >/dev/null 2>&1; then return 0; fi
-          sleep 2
+        for _ in $(seq 60); do
+          if tailscale status --json --peers=false 2>/dev/null | jq -e '.BackendState == "Running"' >/dev/null; then
+            return 0
+          fi
+          sleep 1
         done
+        echo "tailscaled is not connected after 60 seconds" >&2
+        return 1
       }
     ''
     + (
@@ -572,6 +578,9 @@ in
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
+          # Booted without a network: try again until there is one.
+          Restart = "on-failure";
+          RestartSec = 30;
           StateDirectory = "cephalo-tailnet-serve";
           # The script holds the list of services: a change to the list restarts this unit.
           ExecStart = lib.getExe tailnetServe;
