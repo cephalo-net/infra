@@ -1,0 +1,4 @@
+# CVEs that vulnix reports but that need no fix right now (docs/cve.md). Written by cephalo-cve from
+# its agent's decisions, or by hand. One section per "pname-version", so a new version is checked again;
+# one comment per CVE, starting with its id ("UNFIXED:" marks a real one with no fix yet). Every section
+# ends (`until`) within 30 days, so each triage comes back for review.

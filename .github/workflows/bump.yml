@@ -40,7 +40,7 @@ jobs:
           app-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           owner: cephalo-net
-          repositories: karin.ink,wedding,nikopoulos.xyz,freshrss,cephalo-hello,cephalo-map,openrouter-proxy
+          repositories: karin.ink,wedding,nikopoulos.xyz,freshrss,cephalo-hello,cephalo-map,openrouter-proxy,cephalo-cve
           permission-contents: read
       - env:
           GH_TOKEN: ${{ steps.write.outputs.token }}

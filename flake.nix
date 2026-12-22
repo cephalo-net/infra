@@ -47,6 +47,11 @@
       url = "github:cephalo-net/openrouter-proxy";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Public: the CVE harness (home/peter.nix, on nautilus) and its status page (docs/cve.md).
+    cephalo-cve = {
+      url = "github:cephalo-net/cephalo-cve";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     {

@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "cephalo-cve": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797966608,
+        "narHash": "sha256-fapvqPNC4EwWvSXb2TQeMy+6wEci21XC5DWt115TBFo=",
+        "owner": "cephalo-net",
+        "repo": "cephalo-cve",
+        "rev": "3790659fca233d7834c5de9fcefcd33d5d08da02",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cephalo-net",
+        "repo": "cephalo-cve",
+        "type": "github"
+      }
+    },
     "cephalo-hello": {
       "inputs": {
         "nixpkgs": [
@@ -190,6 +210,7 @@
     },
     "root": {
       "inputs": {
+        "cephalo-cve": "cephalo-cve",
         "cephalo-hello": "cephalo-hello",
         "cephalo-map": "cephalo-map",
         "disko": "disko",
