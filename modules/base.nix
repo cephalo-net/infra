@@ -10,10 +10,7 @@
       "nix-command"
       "flakes"
     ];
-    trusted-users = [
-      "root"
-      "deploy"
-    ];
+    trusted-users = [ "root" ];
     substituters = [
       "https://cache.nixos.org"
       "https://cache.nixos-cuda.org"

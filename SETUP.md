@@ -92,14 +92,8 @@ Back up to another machine on the tailnet:
 
    Reboot, and remove the USB stick. cuttlefish joins as `tag:server`; no console login is needed.
 
-7. Turn on deploys to cuttlefish:
-
-   ```sh
-   gh variable set DEPLOY_ENABLED --repo cephalo-net/nix-config --body true
-   ```
-
-   Until `DEPLOY_ENABLED` is `true`, the trial and deploy jobs are skipped. Each job picks its
-   node from its matrix (`DEPLOY_HOST` is set per job, not as a repository variable).
+7. Nothing to turn on: the installed system runs the pull agent (`cephalo-pull`), which applies
+   the node's release pointer within a minute of boot (docs/deployment.md).
 8. Run the `health` workflow by hand. Then restore the backups (without the Claude login).
 9. Remote control: the `claude-remote-control` user service starts at boot in `~/Projects`, and
    fails until you log in. Log in as `peter` once, on this machine:
@@ -234,6 +228,6 @@ Other Tailscale credentials: the agents' read-only OAuth client (`devices:core:r
 | `infra-destroy` | `main`, reviewer: the owner | none | same as `infra` |
 
 Repository secrets `APP_ID`, `APP_PRIVATE_KEY`: the GitHub App (docs/authorization.md). There are no deploy keys on the service repositories.
-Repository variables: `DEPLOY_ENABLED`, `OFFLINE_HOSTS`, `TAILNET_POLICY_ENABLED`, `INFRA_ENABLED`, `BUMP_ENABLED` (the `bump` workflow), `CACHE_PUSH_ENABLED` (the `cache` job of the deploy workflow runs once the `deploy` identity exists).
+Repository variables: `TAILNET_POLICY_ENABLED`, `INFRA_ENABLED`, `BUMP_ENABLED` (the `bump` workflow), `APP_CLIENT_ID`.
 
 The `deploy` branch has a ruleset (`deploy`): no updates, deletions or force pushes, except by the GitHub App `cephalo-ci`. The binary cache (docs/deployment.md) is the Spaces bucket `cephalo-nix-cache` in `nyc3`, private, made by the owner in the console on 2026-12-21 with two keys limited to it: `cephalo-nix-cache-read` (Read; in sops as `secrets/servers/nix-cache.yaml` and `secrets/bigfin/nix-cache.yaml`, key `env`, in the form `AWS_ACCESS_KEY_ID=...` and `AWS_SECRET_ACCESS_KEY=...` on two lines) and `cephalo-nix-cache-readwrite` (Read/Write/Delete; the two `NIX_CACHE_*_KEY*` secrets of `deploy`). The signing key was made with `nix key generate-secret --key-name cephalo-nix-cache-1`; its public half is `cephalo.cache.publicKey`.

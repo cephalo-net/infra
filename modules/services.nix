@@ -455,7 +455,7 @@ let
     name = "cephalo-health";
     runtimeInputs = [ pkgs.curl ];
     text = ''
-      # Checks every hosted service on this node. Called by scripts/health.sh during each trial.
+      # Checks every hosted service on this node. Called by the pull agent's health check (cephalo-node-health) after each change.
       failed=0
       # shellcheck disable=SC2329 # unused on a node without services
       check() {

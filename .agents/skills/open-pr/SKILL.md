@@ -23,7 +23,7 @@ Every change to cuttlefish goes through a pull request. A pull request merges on
 
    Arguments go to `gh pr create`. The script prints the pull request URL, then turns on auto-merge (squash).
 
-5. Watch it: `gh pr checks <number> --watch`. `check` runs on the pull request, then again on the merge queue branch, followed by `trial` (the deploy to cuttlefish and the health check).
+5. Watch it: `gh pr checks <number> --watch`. `check` runs on the pull request, then again on the merge queue branch, followed by `build` and `candidates` (the commit is tried on the online canaries, nautilus and bigfin, through candidate pointers) and `trial`.
 6. If a check fails, read the job log (`gh run view <run-id> --log-failed`), push a fix to the same branch, and the pull request goes through the queue again.
 
 ## Rules
