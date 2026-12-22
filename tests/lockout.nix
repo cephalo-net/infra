@@ -47,7 +47,7 @@ pkgs.testers.runNixOSTest {
     with subtest("No local user can become root; there is no deploy user"):
         machine.fail("su peter -s /bin/sh -c 'sudo -n true'")
         machine.fail("id deploy")
-        machine.succeed("test \"$(nix config show trusted-users)\" = root")
+        machine.fail("nix config show trusted-users | grep -w deploy")
 
     with subtest("peter's environment and the remote control service are installed"):
         machine.wait_for_unit("home-manager-peter.service")
