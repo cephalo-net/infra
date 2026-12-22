@@ -1,6 +1,6 @@
 {
   "node": "cuttlefish",
-  "rev": "8d7edea2faef393f6afd83cc252b8162d7d75d60",
-  "storePath": "/nix/store/bzn2mhjsad4r1xa8qp8fmj7775jcm1lx-nixos-system-cuttlefish-26.11.20261205.c8885d2",
-  "time": "2026-12-22T20:44:03Z"
+  "rev": "36f5f4a18bce1f79df433b6065a007f9d510a018",
+  "storePath": "/nix/store/8f2qsqz4jd0if9ns4ia4fcmkm4g83iph-nixos-system-cuttlefish-26.11.20261205.c8885d2",
+  "time": "2026-12-22T21:16:05Z"
 }
