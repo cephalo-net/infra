@@ -1,0 +1,7 @@
+{
+  "node": "bigfin",
+  "rev": "6c40f02e462beb39dd44514f86e0f45228039d12",
+  "storePath": "/nix/store/q4v3dygxh3rldzq2phwm8pk9av4c12hs-nixos-system-bigfin-26.11.20261205.c8885d2",
+  "expires": 1797913743,
+  "run": "https://github.com/cephalo-net/infra/actions/runs/50963053386"
+}
