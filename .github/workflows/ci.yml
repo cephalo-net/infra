@@ -93,8 +93,13 @@ jobs:
         with:
           ref: main
           path: main
-      - name: Free disk space for three systems
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Free disk space for three systems, if the runner is short of it
+        run: |
+          df -h /
+          if (($(df --output=avail -BG / | tail -n 1 | tr -dc 0-9) < 20)); then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+            df -h /
+          fi
       - uses: cachix/install-nix-action@v31
         with:
           extra_nix_config: |
