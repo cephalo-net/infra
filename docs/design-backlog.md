@@ -36,6 +36,7 @@ What the roles mean for the problems below:
 | 8 | **App deploys and OS configuration** | Where the host configuration ends and an application begins. How an app repository (for example the karin.ink site and Directus schema) ships to a host that this repository configures: flake input, an artifact the host pulls, or its own pipeline | Decided: hosted services are flakes pinned here as inputs ([service-layer.md](service-layer.md)). Not built |
 | 9 | **Moving a live service** | Moving a running service to a new host: data copy, DNS change, accepted downtime, rollback, and checks before the old host is shut down | Not designed |
 | 10 | **Operator layer** | How agents run the control planes (Tailscale, DigitalOcean, GitHub) without asking for access | Tailscale and DigitalOcean designed in [operator-layer.md](operator-layer.md). GitHub stays manual |
+| 11 | **Notifications for failed bumps** | A lane that tells the owner, and the agent that fixes it, when a bump pull request fails in `check` or in the merge queue: where it goes, what it carries (services, commits, failed job), and how the agent picks it up | Wanted (2026-12-23), not designed. Until then a failed bump only shows as an open `bump/services` pull request ([deployment.md](deployment.md)) |
 
 ## Dependencies and order
 

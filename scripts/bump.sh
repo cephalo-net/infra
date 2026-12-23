@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # bump: deploy new commits of the hosted service repositories (docs/service-layer.md, docs/deployment.md).
-# Runs in the scheduled `bump` workflow, in a checkout of infra's main. For each service flake input
-# (github:cephalo-net/<repo>) whose repository's main has moved past flake.lock, it pushes bump/<input>
-# with only that input updated and opens a pull request with auto-merge on, so the merge queue deploys
-# it. Service repositories hold no credentials for this repository: infra pulls (docs/authorization.md).
+# Runs in the `bump` workflow, in a checkout of infra's main. Every service flake input
+# (github:cephalo-net/<repo>) whose repository's main has moved past flake.lock goes into one pull
+# request, bump/services, with auto-merge on, so all of them take one turn in the merge queue. A service
+# with autoMerge = false gets its own, bump/<input>, and waits for the owner. Service repositories hold
+# no credentials for this repository: infra pulls (docs/authorization.md).
+#
+# A pull request that failed stays open and is not tried again with the same commits. As soon as a
+# service has a newer commit (the fix, or any other), it is rebuilt from main and tried again.
 #   GH_TOKEN      GitHub App token: contents and pull requests write on cephalo-net/infra only
 #   SOURCES_TOKEN GitHub App token: contents read on the service repositories (also in NIX_CONFIG)
 set -euo pipefail
@@ -26,78 +30,98 @@ automerge=$(nix eval --json --impure --expr "
     byInput = builtins.groupBy (s: s.source) (builtins.attrValues services);
   in builtins.mapAttrs (_: ss: builtins.all (s: s.autoMerge or true) ss) byInput")
 
-# One service input: open or update its bump pull request. Returns non-zero on failure.
-bump_one() {
-  local input="$1" repo ref locked remote branch pr pr_rev queued body
-  repo=$(jq -r --arg i "$input" '.nodes[$i].original.repo' flake.lock)
-  ref=$(jq -r --arg i "$input" '.nodes[$i].original.ref // "main"' flake.lock)
-  locked=$(jq -r --arg i "$input" '.nodes[$i].locked.rev' flake.lock)
-  remote=$(GH_TOKEN="$SOURCES_TOKEN" gh api "repos/cephalo-net/$repo/commits/$ref" --jq .sha)
-  if [[ -z "$remote" || "$remote" == "$locked" ]]; then
-    return 0
-  fi
-  branch="bump/$input"
+locked_rev() { jq -r --arg i "$1" '.nodes[$i].locked.rev'; } # from a flake.lock on stdin
 
-  # A bump pull request is already open: leave it alone if it already pins this commit, or if it
-  # sits in the merge queue (GitHub refuses pushes to a queued branch). The next run picks up
-  # anything newer once it has merged.
-  pr=$(gh pr list -R "$REPO" --head "$branch" --state open --json number -q '.[0].number // empty')
+# bump <branch> <auto|manual> <input...>: open or update one pull request that updates these inputs.
+# Every step returns on failure: `set -e` is off in a function called from a condition.
+bump() {
+  local branch="$1" merge="$2" pr pr_lock same input old new title body lines=""
+  shift 2
+
+  # Already open: leave it alone if it sits in the merge queue (GitHub refuses pushes to a queued
+  # branch; the next run picks up anything newer once it has merged), or if it already pins these
+  # commits, failed or not. If it conflicts with main, rebuild it.
+  pr=$(gh pr list -R "$REPO" --head "$branch" --state open --json number -q '.[0].number // empty') || return 1
   if [[ -n "$pr" ]]; then
-    git fetch -q origin "$branch"
-    pr_rev=$(git show FETCH_HEAD:flake.lock | jq -r --arg i "$input" '.nodes[$i].locked.rev')
-    queued=$(gh api graphql -f query="query{repository(owner:\"cephalo-net\",name:\"infra\"){pullRequest(number:$pr){isInMergeQueue}}}" \
-      -q .data.repository.pullRequest.isInMergeQueue)
-    if [[ "$queued" == true ]]; then
-      echo "$input: #$pr is in the merge queue; ${remote:0:7} follows after it merges"
+    if [[ "$(gh api graphql -f query="query{repository(owner:\"cephalo-net\",name:\"infra\"){pullRequest(number:$pr){isInMergeQueue}}}" \
+      -q .data.repository.pullRequest.isInMergeQueue)" == true ]]; then
+      echo "$branch: #$pr is in the merge queue; anything newer follows after it merges"
       return 0
     fi
-    # Another bump merged first and this one now conflicts in flake.lock: rebuild it from main.
-    if [[ "$pr_rev" == "$remote" && "$(gh pr view -R "$REPO" "$pr" --json mergeable -q .mergeable)" != CONFLICTING ]]; then
-      echo "$input: #$pr already deploys ${remote:0:7}"
+    git fetch -q origin "$branch" || return 1
+    pr_lock=$(git show FETCH_HEAD:flake.lock) || return 1
+    same=1
+    for input in "$@"; do
+      [[ "$(locked_rev "$input" <<<"$pr_lock")" == "${latest[$input]}" ]] || same=0
+    done
+    if ((same)) && [[ "$(gh pr view -R "$REPO" "$pr" --json mergeable -q .mergeable)" != CONFLICTING ]]; then
+      echo "$branch: #$pr already has the latest of: $*"
       return 0
     fi
   fi
 
-  echo "$input: ${locked:0:7} -> ${remote:0:7}"
-  git checkout -q -B "$branch" origin/main
-  nix flake update "$input" 2>&1 | grep -v '^warning' || true
-  if git diff --quiet flake.lock; then
-    git checkout -q main
-    return 0
-  fi
-  git commit -q -am "Bump $input to ${remote:0:7}" -m "Deploys the latest main of the $input service repository."
-  git push -q -f origin "$branch"
-  git checkout -q main
-
-  if [[ -n "$pr" ]]; then
-    echo "$input: #$pr now points at ${remote:0:7}"
-    gh pr merge -R "$REPO" --auto --squash "$branch" >/dev/null 2>&1 || true
-    return 0
-  fi
+  git checkout -q -B "$branch" origin/main || return 1
+  nix flake update "$@" || return 1
+  for input in "$@"; do
+    old=$(git show origin/main:flake.lock | locked_rev "$input")
+    new=$(locked_rev "$input" <flake.lock)
+    lines+="- \`$input\`: \`${old:0:7}\` to \`${new:0:7}\`"$'\n'
+  done
+  if (($# == 1)); then title="Bump $1 to ${new:0:7}"; else title="Bump $# services: $*"; fi
   body="Automatic version bump from the \`bump\` workflow (scripts/bump.sh).
 
-- Service repository: \`cephalo-net/$repo\`
-- From \`${locked:0:7}\` to \`${remote:0:7}\`
-- Only \`flake.lock\` changes. The merge queue tries every node whose system changes."
-  if [[ "$(jq -r --arg i "$input" '.[$i] // true' <<<"$automerge")" == true ]]; then
-    .agents/skills/open-pr/open-pr.sh -R "$REPO" --head "$branch" --title "Bump $input to ${remote:0:7}" --body "$body"
-  else
-    gh pr create -R "$REPO" --head "$branch" --title "Bump $input to ${remote:0:7}" \
-      --body "$body
+$lines
+Only \`flake.lock\` changes. The merge queue tries every node whose system changes."
+  [[ "$merge" == auto ]] || body+="
 
 autoMerge is false for this service: merge by hand after review."
+  git commit -q -am "$title" -m "$lines" || return 1
+  git push -q -f origin "$branch" || return 1
+  git checkout -q main || return 1
+
+  echo "$branch: $title"
+  if [[ -n "$pr" ]]; then
+    gh pr edit -R "$REPO" "$pr" --title "$title" --body "$body" >/dev/null || return 1
+    # A failed pull request lost its auto-merge when it left the queue.
+    [[ "$merge" != auto ]] || gh pr merge -R "$REPO" --auto --squash "$pr" >/dev/null
+  elif [[ "$merge" == auto ]]; then
+    .agents/skills/open-pr/open-pr.sh -R "$REPO" --head "$branch" --title "$title" --body "$body"
+  else
+    gh pr create -R "$REPO" --head "$branch" --title "$title" --body "$body"
   fi
 }
 
-# Every input gets its turn, even if another one fails.
-failed=()
+# The inputs that moved, and the latest commit of each. One that cannot be read does not stop the rest.
+declare -A latest=()
+auto=() manual=() failed=()
 for input in $inputs; do
-  if ! (bump_one "$input"); then
-    echo "$input: FAILED" >&2
+  repo=$(jq -r --arg i "$input" '.nodes[$i].original.repo' flake.lock)
+  ref=$(jq -r --arg i "$input" '.nodes[$i].original.ref // "main"' flake.lock)
+  if ! rev=$(GH_TOKEN="$SOURCES_TOKEN" gh api "repos/cephalo-net/$repo/commits/$ref" --jq .sha) || [[ -z "$rev" ]]; then
+    echo "$input: cannot read cephalo-net/$repo" >&2
     failed+=("$input")
-    git checkout -q -f main
+    continue
+  fi
+  [[ "$rev" != "$(locked_rev "$input" <flake.lock)" ]] || continue
+  latest[$input]="$rev"
+  # Not `// true`: jq's // also replaces false.
+  if [[ "$(jq -r --arg i "$input" '.[$i] == false' <<<"$automerge")" == true ]]; then
+    manual+=("$input")
+  else
+    auto+=("$input")
   fi
 done
+
+try() {
+  if ! (bump "$@"); then
+    echo "$1: FAILED" >&2
+    failed+=("$1")
+    git checkout -q -f main
+  fi
+}
+if ((${#auto[@]})); then try bump/services auto "${auto[@]}"; fi
+for input in "${manual[@]}"; do try "bump/$input" manual "$input"; done
+
 if ((${#failed[@]})); then
   echo "Failed: ${failed[*]}" >&2
   exit 1

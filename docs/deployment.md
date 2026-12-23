@@ -45,7 +45,9 @@ flowchart LR
 
 ## Bumps: a scheduled workflow
 
-The `bump` workflow runs on a schedule (every 15 minutes), after every merge to `main` (the deploy workflow dispatches it, because GitHub skips many scheduled runs), and by hand. For each service input it compares the repository's `main` with `flake.lock`. For each one that moved, it pushes `bump/<name>` with only that input updated and opens a pull request with auto-merge, all with the App token. Pull requests made with an App token start workflows; the merge queue does the rest. No node takes part, so bumps work while any node is down. The `cephalo-bump` timer on cuttlefish is removed.
+The `bump` workflow runs on a schedule (every 15 minutes), after every merge to `main` (the deploy workflow dispatches it, because GitHub skips many scheduled runs), and by hand. For each service input it compares the repository's `main` with `flake.lock`. It updates every one that moved, and only those, in one pull request with auto-merge (`bump/services`), so they take one turn in the merge queue. A service with `autoMerge = false` gets its own (`bump/<name>`). All of it uses the App token. Pull requests made with an App token start workflows; the merge queue does the rest. No node takes part, so bumps work while any node is down. The `cephalo-bump` timer on cuttlefish is removed.
+
+A bump that fails, in `check` or in the merge queue, stays open and is not split or tried again with the same commits. When any service has a newer commit, the next run rebuilds the pull request from `main` with the latest of each and queues it again. If the fix was in `infra` instead, queue it again by hand (`gh pr merge --auto --squash bump/services`). Nothing notifies anyone of a failed bump yet ([design-backlog.md](design-backlog.md)).
 
 ## Builds and the binary cache
 

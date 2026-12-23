@@ -1,5 +1,5 @@
-# Version bumps of the hosted services (scripts/bump.sh, docs/deployment.md): every 15 minutes, each
-# service repository whose main moved gets a pull request with auto-merge on. No node takes part.
+# Version bumps of the hosted services (scripts/bump.sh, docs/deployment.md): every 15 minutes, all the
+# services whose main moved go in one pull request with auto-merge on. No node takes part.
 # Two GitHub App tokens, each for one hour: read on the service repositories, write on infra only.
 name: bump
 
