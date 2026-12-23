@@ -1,6 +1,6 @@
 {
   "node": "bigfin",
-  "rev": "a6fba308fad52c865b4bdab07c4b5bfa48cf6409",
-  "storePath": "/nix/store/xd5pifklfxla9f0w3cwy3r7if6jcb7r2-nixos-system-bigfin-26.11.20261220.1fbe61b",
-  "time": "2026-12-23T04:13:29Z"
+  "rev": "468db41daed6452f03007f4fae0a46cbdf94c036",
+  "storePath": "/nix/store/lkz4ykxzi1c1j7zhagd0n3mhmpfyxkyb-nixos-system-bigfin-26.11.20261220.1fbe61b",
+  "time": "2026-12-23T04:24:08Z"
 }
