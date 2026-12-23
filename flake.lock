@@ -47,11 +47,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797973921,
-        "narHash": "sha256-4e69uKXVx/XnbqKJn9AyJ91absBX62hCBlwgWODSuUM=",
+        "lastModified": 1797995954,
+        "narHash": "sha256-R24rk0PGoPsOnAlkUeHIJnEVRA2HCEic4NTH8f9XALA=",
         "owner": "cephalo-net",
         "repo": "cephalo-map",
-        "rev": "a34045ca00cee441b4a06f1a87db319ad290adc8",
+        "rev": "256abda498a199f6be142a882e2ab13935cd26ce",
         "type": "github"
       },
       "original": {
