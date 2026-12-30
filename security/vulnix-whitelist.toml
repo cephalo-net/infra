@@ -28,7 +28,7 @@ cve = [
 ]
 comment = [
   "CVE-2026-16554: The integer overflow relies on a 32-bit size_t in print_string_ptr() and, per the description, affects cJSON only on 32-bit platforms. The two nodes that run cjson (cuttlefish, nautilus) are x86_64-linux (hosts/*/hardware.nix set nixpkgs.hostPlatform = \"x86_64-linux\"), where size_t is 64-bit and the described wrap-around cannot occur.",
-  "CVE-2026-67215: UNFIXED: cJSON 1.7.19 is within the affected range (\"through 1.7.19\") and neither channel has a patch or a newer version. The nixpkgs package.nix passes no cmake flag that would disable the cJSON_Utils code (no ENABLE_CJSON_UTILS or similar), and I cannot tell from the nixpkgs source which service on cuttlefish/nautilus links cjson or whether it ever feeds cJSONUtils_ApplyPatches an untrusted JSON Patch; that is what is missing.",
+  "CVE-2026-67215: Not reachable. The recursion is in cJSONUtils_ApplyPatches, in the separate library libcjson_utils, which nixpkgs does not build (ENABLE_CJSON_UTILS is off by default; the package has only libcjson.so). In the runtime closures of all three nodes (main 468db41) nothing refers to a cJSONUtils_ symbol, and only librist links libcjson. Version 1.7.19 itself has no fix yet.",
 ]
 until = "2027-01-21"
 
@@ -50,7 +50,7 @@ cve = [
   "CVE-2026-5435",
 ]
 comment = [
-  "CVE-2026-5435: UNFIXED: The ns_printrrf/ns_printrr/fp_nquery out-of-bounds write affects glibc \"version 2.2 and newer\", which includes 2.44. The nixpkgs glibc patches are build/locale fixes plus 2.44-master.patch, whose backported commit list touches no resolv/ns_print.c (the only resolv change in it is the CVE-2026-8674 fix in resolv_conf.c), so this CVE is not fixed in stable; unstable is also 2.44.",
+  "CVE-2026-5435: Not reachable. The write is in ns_printrrf, ns_printrr and fp_nquery, debug functions that the glibc advisory (GLIBC-SA-2026-0011) says are not in the path of the DNS resolver. In the runtime closures of all three nodes (main 468db41) no file except libresolv.so itself refers to them, or to fp_query, p_query or res_pquery. glibc 2.44 itself has no fix yet.",
 ]
 until = "2027-01-21"
 
@@ -60,7 +60,7 @@ cve = [
   "CVE-2026-37555",
 ]
 comment = [
-  "CVE-2025-52194: UNFIXED: The IRCAM header overflow is real in the installed 1.2.2 (\"1.2.2 and potentially earlier\"). The nixpkgs patches are a gcc15 build fix, CVE-2024-50612 (vorbis_analysis_wrote), and the IMA ADPCM integer overflows (CVE-2022-33065 / CVE-2026-37555); none touches the ircam_read_header path in src/ircam.c, and unstable also ships 1.2.2.",
+  "CVE-2025-52194: Fixed here: security/overrides.nix applies the upstream fix (libsndfile commit 7ff854d, issue 1082) to 1.2.2. vulnix matches only the version, so it still reports it. Upstream found an undefined float-to-int cast of the sample rate and no memory corruption.",
   "CVE-2026-37555: nixpkgs stable applies CVE-2026-37555.patch (backport of upstream commit cdadf9a65f...), whose package comment states it fixes exactly the WAV and close paths that the description reports as unfixed.",
 ]
 until = "2027-01-21"
@@ -112,7 +112,7 @@ cve = [
   "CVE-2026-133569",
 ]
 comment = [
-  "CVE-2026-129515: UNFIXED: Unbound is affected \"up to and including version 1.26.2\" with no DoQ requirement, and the only patch nixpkgs applies is a SWIG 4.5 pythonmod build fix (93a56205...diff, applied with includes = [ \"pythonmod/*\" ]), not this CVE; unstable also ships 1.26.2. No node runs the unbound daemon (no services.unbound in infra/), but unbound is in every node's runtime closure, so a linked libunbound resolving attacker-influenced zones cannot be ruled out.",
+  "CVE-2026-129515: Not reachable. No node has the unbound daemon: the runtime closures (main 468db41) hold only the library output (libunbound). Only libgnutls-dane.so links it, and nothing in the closures links or loads libgnutls-dane.so. Fixed upstream in 1.26.3, which is in nixos-unstable and staging-26.11, so it comes with a later nixpkgs update.",
   "CVE-2026-131913: The crash needs an active DoQ listener and Unbound compiled with --with-libngtcp2 (per the description). nixpkgs' unbound package.nix defaults withDoQ to false, so DoQ support is not compiled in, and no node runs the unbound daemon or configures a quic-port (no services.unbound anywhere in infra/).",
   "CVE-2026-133557: The DoQ use-after-free needs Unbound compiled with --with-libngtcp2 and a quic-port on a listening interface (per the description). nixpkgs builds unbound with withDoQ defaulting to false, so --with-libngtcp2 is never passed, and no node runs the unbound daemon at all: there is no services.unbound anywhere in infra/.",
   "CVE-2026-133569: Same requirements as the other DoQ CVEs: --with-libngtcp2 at build time and a configured quic-port. nixpkgs' unbound package.nix defaults withDoQ to false (no DoQ support compiled in), and infra/ enables no unbound service on any node, so no DoQ listener exists.",
