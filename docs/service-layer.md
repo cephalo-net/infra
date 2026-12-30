@@ -106,6 +106,7 @@ A deploy can restart any service at any time. Each service must survive this wit
 - **Logins are state, not Nix**: `~/.claude/.credentials.json`, `~/.claude.json`, `~/.config/gh/hosts.yml`. They are restored from backup at install, or created by one login.
 - **Other tools**: git (with gh as credential helper), gh, direnv with nix-direnv, tmux (with the per-host status color), ripgrep, fd, jq, nvd. `programs.nix-ld` lets prebuilt Linux binaries run.
 - A deploy that changes the remote-control unit restarts it. Remote sessions keep their state on disk and reconnect.
+- **New user units always load.** home-manager skips its reload while the user manager is still starting, for example during a CVE scan that the node missed while it was off. On 2026-12-28 nautilus kept an old `cephalo-cve` unit that way. So `modules/user.nix` reloads the user manager after each activation; that restarts nothing.
 
 ## To design later
 

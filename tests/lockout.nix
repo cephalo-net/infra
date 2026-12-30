@@ -81,6 +81,36 @@ pkgs.testers.runNixOSTest {
         machine.succeed("su peter -s /bin/sh -c 'systemctl start cephalo-pull.timer'")
         machine.fail("su peter -s /bin/sh -c 'systemctl stop tailscaled.service'")
 
+    with subtest("New user units load while peter's user manager is still starting"):
+        user = "su peter -s /bin/sh -c 'XDG_RUNTIME_DIR=/run/user/$(id -u peter) systemctl --user {}'"
+        units = "/home/peter/.config/systemd/user"
+        # slow keeps the manager in "starting", like a missed CVE scan. keep must not be restarted.
+        machine.succeed(
+            f"printf '[Service]\\nType=oneshot\\nExecStart=/run/current-system/sw/bin/sleep infinity\\n' > {units}/slow.service",
+            f"printf '[Service]\\nExecStart=/run/current-system/sw/bin/sleep infinity\\n' > {units}/keep.service",
+            f"mkdir -p {units}/default.target.wants",
+            f"ln -s ../slow.service ../keep.service {units}/default.target.wants/",
+            f"chown -hR peter {units}",
+            "systemctl restart --no-block user@$(id -u peter).service",
+        )
+        machine.wait_until_succeeds(user.format("show -p ActiveState slow.service") + " | grep -x ActiveState=activating", timeout=60)
+        machine.wait_until_succeeds(user.format("is-active keep.service"), timeout=60)
+        state = machine.execute(user.format("is-system-running"))[1].strip()
+        assert state == "starting", state
+        pid = machine.succeed(user.format("show -p MainPID keep.service"))
+        machine.succeed(f"echo 'Environment=NEW=1' >> {units}/keep.service")
+        assert "NEW=1" not in machine.succeed(user.format("show -p Environment keep.service"))
+        machine.succeed("systemctl restart home-manager-peter.service")
+        machine.succeed("journalctl -u home-manager-peter.service | grep 'Skipping reload'")
+        assert "NEW=1" in machine.succeed(user.format("show -p Environment keep.service"))
+        assert pid == machine.succeed(user.format("show -p MainPID keep.service"))
+        machine.succeed(user.format("stop slow.service keep.service"))
+        machine.succeed(f"rm {units}/slow.service {units}/keep.service {units}/default.target.wants/slow.service {units}/default.target.wants/keep.service")
+
+    with subtest("The home-manager activation succeeds without a user manager"):
+        machine.succeed("systemctl stop user@$(id -u peter).service", "systemctl restart home-manager-peter.service")
+        machine.succeed("systemctl start user@$(id -u peter).service")
+
     with subtest("No failed units"):
         machine.succeed("test -z \"$(systemctl --failed --no-legend --plain)\"")
   '';
