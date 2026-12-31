@@ -123,11 +123,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798674996,
-        "narHash": "sha256-kx2nu3pOwbMdpltYh/vTJvdgncqTYjrlFFx9LS6/WyY=",
+        "lastModified": 1798754973,
+        "narHash": "sha256-YkXwpxQSES+3thAIJz8gRyChx3FlU29OWQPRVnZ0qo8=",
         "owner": "cephalo-net",
         "repo": "karin.ink",
-        "rev": "138324476ba5838e557476bd406f555b99826ef8",
+        "rev": "c1f93ce093637e4b571b2c88448c542266fd11ae",
         "type": "github"
       },
       "original": {
