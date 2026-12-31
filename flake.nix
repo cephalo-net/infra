@@ -47,6 +47,11 @@
       url = "github:cephalo-net/openrouter-proxy";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    karin-studio = {
+      url = "github:cephalo-net/karin-studio";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.karin-ink.follows = "karin-ink"; # the draft starts from the deployed site
+    };
     # Public: the CVE harness (home/peter.nix, on nautilus) and its status page (docs/cve.md).
     cephalo-cve = {
       url = "github:cephalo-net/cephalo-cve";
@@ -89,6 +94,7 @@
 
       checks.${system} = {
         lockout = import ./tests/lockout.nix { inherit pkgs self; };
+        confined = import ./tests/confined.nix { inherit pkgs self; };
       };
 
       # Tools for the operator layer (docs/operator-layer.md). CI runs them through `nix develop -c`.
