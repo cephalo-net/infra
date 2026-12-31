@@ -1,6 +1,6 @@
 # Karin's Studio
 
-Status: running on nautilus, not reachable yet. Last updated 2026-12-31.
+Status: running on nautilus, public through Tailscale Funnel. Last updated 2026-12-31.
 
 Karin changes karin.ink by chat, in a draft that only the people of the studio see. The code is in `cephalo-net/karin-studio`; its README explains the parts. This page is about what infra gives it and how people get in.
 

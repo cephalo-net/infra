@@ -123,7 +123,14 @@
     source = inputs.karin-studio;
     node = "nautilus";
     port = 8095;
-    grant.sandboxes = true;
+    httpsPorts = [
+      443 # the studio
+      8443 # the draft
+    ];
+    grant = {
+      expose = "funnel";
+      sandboxes = true;
+    };
     egress = {
       local = [ 8090 ];
       https."karin.ink" = "192.241.154.94"; # bigfin
