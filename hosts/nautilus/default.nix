@@ -5,7 +5,6 @@
   imports = [
     ./hardware.nix
     ./disk.nix
-    ./bios-tokens.nix
     ../common/boot.nix
     ../../modules
     ../../modules/server.nix
