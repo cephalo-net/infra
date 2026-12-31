@@ -1,9 +1,9 @@
-# disko layout for the Seagate 320 GB disk. Used once, at install. It erases the disk.
+# disko layout for the SanDisk Optimus GX 7100 1 TB NVMe drive (since 2026-12-31). Used once, at install. It erases the disk.
 { ... }:
 {
   disko.devices.disk.main = {
     type = "disk";
-    device = "/dev/disk/by-id/ata-ST320LT007-9ZV142_W0Q5KDNY";
+    device = "/dev/disk/by-id/nvme-Sandisk_Optimus_GX_7100_1TB_26441X803698";
     content = {
       type = "gpt";
       partitions = {

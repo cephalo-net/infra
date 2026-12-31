@@ -20,6 +20,7 @@ nautilus is the storage host of cephalo net: it holds the backups, the Nix binar
 
 nautilus is storage only. It is not a test machine: the install rehearsal on 2026-12-13 was a one-off.
 
+- **OS disk: a SanDisk Optimus GX 7100 1 TB NVMe drive** (since 2026-12-31), replacing a 2.5" laptop HDD that failed its SMART extended self-test. SATA Operation is AHCI (Dell token 0x0138, set with `smbios-token-ctl --activate --token-id=0x0138`); in "RAID On" the NVMe drive is hidden from Linux. The running system was copied over with rsync under the same partition labels (`disk-main-ESP`, `disk-main-root`), no reinstall. The old HDD stays attached with its labels renamed to `old-ESP` and `old-root`, unused.
 - **Data disks: ZFS**, as a mirror or RAIDZ, depending on the number of disks. One dataset for each use: `backup`, `nix-cache`, `bulk`. Compression on.
 - The configuration imports and mounts the pool. The install never formats the data disks, so a reinstall of the OS disk keeps them.
 - **Monthly scrub** (`services.zfs.autoScrub`) and **SMART monitoring** (`services.smartd`). A failure in either is an alert.
