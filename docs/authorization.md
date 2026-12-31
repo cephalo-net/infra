@@ -17,10 +17,11 @@ The placement of a service on a node is a grant:
 cephalo.services.karin-ink = {
   node = "bigfin";
   grant = {
-    expose = "public";                       # none | tailnet | public
+    expose = "public";                       # none | tailnet | public | funnel
     domains = [ "karin.ink" "www.karin.ink" ];
     secrets = [ ];                           # secret names this service may read
     routesTo = [ "karin-ink-directus" ];     # services that may receive its routes
+    sandboxes = false;                       # user namespaces, for sandboxes of its own
     resources.memoryMax = "512M";            # a ceiling, not a default
   };
   autoMerge = true;                          # false: version bumps wait for the owner

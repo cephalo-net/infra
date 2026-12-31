@@ -45,6 +45,7 @@ let
     none = 0;
     tailnet = 1;
     public = 2;
+    funnel = 3; # the internet, through Tailscale Funnel
   };
 
   # Every service placed on this node, with its definition and package.
@@ -57,11 +58,15 @@ let
       inherit name def;
       inherit (s) node;
       port = s.port or null;
+      # Limits and ways in that services.nix sets and the definition cannot change (docs/service-layer.md).
+      egress = s.egress or null;
+      httpsPorts = s.httpsPorts or [ ];
       grant = {
         expose = "none";
         domains = [ ];
         secrets = [ ];
         routesTo = [ ];
+        sandboxes = false;
       }
       // (s.grant or { });
       pkg = s.source.packages.${system}.${name} or null;
@@ -88,6 +93,7 @@ let
         args = [ ];
         env = { };
         secretEnv = { };
+        sandboxes = false;
       }
       // (def.exec or { });
       memoryMax = def.resources.memoryMax or null;
@@ -106,7 +112,9 @@ let
   execs = filter (s: s.kind == "exec") list;
   filter = builtins.filter;
   vhostServices = filter (s: s.expose.domains != [ ]) list;
-  tailnetServices = filter (s: s.expose.level == "tailnet") list;
+  tailnetServices = filter (s: s.expose.level == "tailnet" && s.httpsPorts == [ ]) list;
+  httpsServices = filter (s: s.httpsPorts != [ ] && s.expose.level != "none") list;
+  confined = filter (s: s.egress != null) execs;
 
   # Secrets reach containers and exec services the same way: an environment file from sops.
   secretEnvOf =
@@ -154,6 +162,33 @@ let
       {
         assertion = s.expose.level != "tailnet" || (s.kind != "static" && s.port != null);
         message = m "tailnet exposure needs a port in services.nix (an exec or container service)";
+      }
+      {
+        assertion = s.expose.level != "funnel" || (s.kind == "exec" && s.httpsPorts != [ ]);
+        message = m "funnel exposure needs an exec service with httpsPorts in services.nix";
+      }
+      {
+        assertion = s.expose.level != "funnel" || s.egress != null;
+        message = m "a service on the internet from inside the tailnet needs an egress list in services.nix";
+      }
+      {
+        assertion = all (
+          p:
+          elem p [
+            443
+            8443
+            10000
+          ]
+        ) s.httpsPorts;
+        message = m "httpsPorts may be 443, 8443 and 10000, the ports of Tailscale Funnel";
+      }
+      {
+        assertion = s.egress == null || s.kind == "exec";
+        message = m "only an exec service can have an egress list";
+      }
+      {
+        assertion = !s.exec.sandboxes || s.grant.sandboxes;
+        message = m "sandboxes of its own (user namespaces) are not granted";
       }
       {
         assertion = all (d: elem d s.grant.domains) s.expose.domains;
@@ -342,7 +377,7 @@ let
   execService = s: {
     description = s.def.description or s.name;
     wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" ];
+    after = [ "network-online.target" ] ++ optional (s.egress != null) "firewall.service";
     wants = [ "network-online.target" ];
     startLimitIntervalSec = 300;
     startLimitBurst = 5;
@@ -383,8 +418,87 @@ let
       SystemCallArchitectures = "native";
       LockPersonality = true;
     }
-    // optionalAttrs (s.memoryMax != null) { MemoryMax = s.memoryMax; };
+    // optionalAttrs (s.memoryMax != null) { MemoryMax = s.memoryMax; }
+    # Its own sandboxes (bubblewrap) need namespaces, a netlink socket to bring up their loopback, and a
+    # /proc without mounts on top: the kernel refuses a new /proc otherwise. Without root, those settings
+    # only hide files that such a user cannot write.
+    // optionalAttrs s.exec.sandboxes {
+      RestrictNamespaces = false;
+      RestrictAddressFamilies = [
+        "AF_UNIX"
+        "AF_INET"
+        "AF_INET6"
+        "AF_NETLINK"
+      ];
+      ProtectKernelTunables = false;
+      ProtectKernelLogs = false;
+      ProtectHostname = false;
+    }
+    // optionalAttrs (s.egress != null) {
+      # A fixed user, for the firewall rules. No sockets of the node (nix-daemon, tailscaled, D-Bus, nscd):
+      # they act or answer for whoever asks. Names come from its own hosts file, so it needs no DNS.
+      DynamicUser = false;
+      User = s.name;
+      Group = s.name;
+      StateDirectoryMode = "0700";
+      RemoveIPC = true;
+      TemporaryFileSystem = [ "/run:ro" ];
+      InaccessiblePaths = [ "/nix/var" ];
+      BindReadOnlyPaths = [ "${hostsFile s}:/etc/hosts" ];
+      # As root: no rules, no start.
+      ExecStartPre = "+${pkgs.writeShellScript "${s.name}-is-confined" ''
+        for t in iptables ip6tables; do
+          ${pkgs.iptables}/bin/$t -w -C OUTPUT ${ownerRule s} && ${pkgs.iptables}/bin/$t -w -C ${chainOf s} -j REJECT || exit 1
+        done
+      ''}";
+    };
   };
+
+  # ---- egress: what a confined service may reach ----
+  # `egress` in services.nix: { local = [ <port on 127.0.0.1> ]; https = { "<name>" = "<IPv4>"; }; }.
+  # Everything else is refused: the internet, the home network, the tailnet, and the other services on
+  # this node. The rules follow the service's user, so its child processes have them too.
+  chainOf = s: "out-${builtins.substring 0 24 s.name}";
+  ownerRule = s: "-m owner --uid-owner ${s.name} -j ${chainOf s}";
+  hostsFile =
+    s:
+    pkgs.writeText "${s.name}-hosts" ''
+      127.0.0.1 localhost
+      ::1 localhost
+      ${concatStringsSep "\n" (mapAttrsToList (name: ip: "${ip} ${name}") (s.egress.https or { }))}
+    '';
+  confine =
+    s:
+    let
+      chain = chainOf s;
+      # iptables-restore replaces the chain in one step, so a reload leaves no gap.
+      restore =
+        tool: rules:
+        "${tool}-restore -w --noflush <<'RULES'\n"
+        + concatStringsSep "\n" (
+          [
+            "*filter"
+            ":${chain} - [0:0]"
+            "-A ${chain} -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN"
+          ]
+          ++ rules
+          ++ [
+            "-A ${chain} -j REJECT"
+            "COMMIT"
+          ]
+        )
+        + "\nRULES\n"
+        + "${tool} -w -C OUTPUT ${ownerRule s} 2>/dev/null || ${tool} -w -I OUTPUT ${ownerRule s}\n";
+    in
+    restore "iptables" (
+      map (port: "-A ${chain} -o lo -d 127.0.0.1/32 -p tcp -m tcp --dport ${toString port} -j RETURN") (
+        s.egress.local or [ ]
+      )
+      ++ map (ip: "-A ${chain} -d ${ip}/32 -p tcp -m tcp --dport 443 -j RETURN") (
+        attrValues (s.egress.https or { })
+      )
+    )
+    + restore "ip6tables" [ ];
 
   # ---- tailnet ----
   # `tailscale serve --tcp` on the node's Tailscale IP, on the service's own port: tailscaled answers
@@ -408,6 +522,19 @@ let
       inherit port;
       proxyProtocol = false;
     }) cfg.tailnet.extraPorts;
+
+  # HTTPS on the node's own name, ended by tailscaled with a tailnet certificate; needs "HTTPS
+  # Certificates" on in the tailnet. All ports go to the service's one port, which tells them apart by
+  # Host. `funnel` also answers the internet; the policy lets only this node do that (nodeAttrs). Without
+  # the setting or the right, the command would wait for an answer: fail instead.
+  serveHttps =
+    s:
+    map (
+      port:
+      "timeout 60 tailscale ${
+        if s.expose.level == "funnel" then "funnel" else "serve"
+      } --bg --https=${toString port} http://127.0.0.1:${toString s.port} </dev/null"
+    ) s.httpsPorts;
 
   tailnetServe = pkgs.writeShellApplication {
     name = "cephalo-tailnet-serve";
@@ -435,7 +562,7 @@ let
       }
     ''
     + (
-      if tailnetPorts == [ ] then
+      if tailnetPorts == [ ] && httpsServices == [ ] then
         ''
           if [[ -e "$marker" ]]; then
             wait_tailscaled
@@ -453,6 +580,7 @@ let
               "tailscale serve --bg ${optionalString proxyProtocol "--proxy-protocol=1 "}--tcp=${toString port} tcp://127.0.0.1:${toString port}"
             ) tailnetPorts
           )}
+          ${concatStringsSep "\n" (concatMap serveHttps httpsServices)}
           touch "$marker"
         ''
     );
@@ -527,7 +655,9 @@ in
         inherit (s) name kind port;
         domains = s.expose.domains;
         url =
-          if s.expose.level == "tailnet" then
+          if s.httpsPorts != [ ] && s.expose.level != "none" then
+            "https://${host}.${cfg.tailnet.domain}/"
+          else if s.expose.level == "tailnet" then
             tailnetUrl s
           else if s.expose.domains != [ ] then
             "https://${builtins.head s.expose.domains}/"
@@ -556,6 +686,19 @@ in
       80
       443
     ];
+    networking.firewall.extraCommands = concatStringsSep "\n" (map confine confined);
+
+    users.users = builtins.listToAttrs (
+      map (
+        s:
+        nameValuePair s.name {
+          isSystemUser = true;
+          group = s.name;
+          description = "service ${s.name}";
+        }
+      ) confined
+    );
+    users.groups = builtins.listToAttrs (map (s: nameValuePair s.name { }) confined);
 
     virtualisation.podman.enable = mkIf (containers != [ ]) true;
     virtualisation.oci-containers = mkIf (containers != [ ]) {

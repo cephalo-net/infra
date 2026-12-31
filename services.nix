@@ -6,6 +6,8 @@
 #   node      the host that runs it
 #   port      127.0.0.1 port on that node (containers)
 #   grant     the most the definition may ask for; `check` fails on anything more
+#   egress    exec services: reach only this ({ local = [ port ]; https = { name = IPv4; }; }), nothing else
+#   httpsPorts exec services: HTTPS on the node's own ts.net name, on 443, 8443 or 10000
 #   autoMerge false: version bumps of this service wait for the owner
 #   dnsName   for tailnet services: reached at http://<dnsName>.cephalo.nikopoulos.xyz:<port>/ (default:
 #             the service name), an A record to the node's Tailscale IP. Its entry in
@@ -33,6 +35,7 @@
       "admin-email"
       "admin-password"
       "smtp-password"
+      "studio-key" # signs the passes into karin-studio
     ];
     autoMerge = true;
   };
@@ -111,6 +114,20 @@
     port = 8071;
     grant.expose = "tailnet";
     dnsName = "cve"; # http://cve.cephalo.nikopoulos.xyz:8071/
+    autoMerge = true;
+  };
+
+  # Karin's chat beside a live draft of karin.ink (docs/karin-studio.md). It runs an agent, so it gets no secret
+  # and reaches only the OpenRouter proxy and karin.ink's public site.
+  karin-studio = {
+    source = inputs.karin-studio;
+    node = "nautilus";
+    port = 8095;
+    grant.sandboxes = true;
+    egress = {
+      local = [ 8090 ];
+      https."karin.ink" = "192.241.154.94"; # bigfin
+    };
     autoMerge = true;
   };
 }

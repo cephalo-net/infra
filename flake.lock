@@ -136,6 +136,29 @@
         "type": "github"
       }
     },
+    "karin-studio": {
+      "inputs": {
+        "karin-ink": [
+          "karin-ink"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798754475,
+        "narHash": "sha256-t0UpQkK+/m7EHNb4JXWCe93SWU0NyU53KcNg0YsZqi0=",
+        "owner": "cephalo-net",
+        "repo": "karin-studio",
+        "rev": "9e9ba1133c575b4494515be6ce767e6268a55266",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cephalo-net",
+        "repo": "karin-studio",
+        "type": "github"
+      }
+    },
     "nikopoulos-xyz": {
       "inputs": {
         "nixpkgs": [
@@ -217,6 +240,7 @@
         "freshrss": "freshrss",
         "home-manager": "home-manager",
         "karin-ink": "karin-ink",
+        "karin-studio": "karin-studio",
         "nikopoulos-xyz": "nikopoulos-xyz",
         "nixpkgs": "nixpkgs",
         "nixpkgs-unstable": "nixpkgs-unstable",
